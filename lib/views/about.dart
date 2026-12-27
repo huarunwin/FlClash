@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -7,6 +5,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/views/dashboard/widgets/live_status_builtin.dart';
+import 'package:fl_clash/widgets/developer_mode_detector.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,15 +168,6 @@ class AboutView extends ConsumerWidget {
             onCheckUpdate: () {
               _checkUpdate(context, ref);
             },
-            onEnterDeveloperMode: () {
-              ref
-                  .read(appSettingProvider.notifier)
-                  .update((state) => state.copyWith(developerMode: true));
-              dialogs.showBanner(
-                appLocalizations.developerModeEnableTip,
-                level: BannerLevel.success,
-              );
-            },
           ),
           const SizedBox(height: 8),
           if (!isEmbedded)
@@ -222,12 +212,8 @@ class AboutView extends ConsumerWidget {
 
 class _AboutHero extends StatelessWidget {
   final VoidCallback onCheckUpdate;
-  final VoidCallback onEnterDeveloperMode;
 
-  const _AboutHero({
-    required this.onCheckUpdate,
-    required this.onEnterDeveloperMode,
-  });
+  const _AboutHero({required this.onCheckUpdate});
 
   static const _logoSize = 96.0;
   static const _logoInset = 14.0;
@@ -240,8 +226,7 @@ class _AboutHero extends StatelessWidget {
       padding: context.listInsets.page(top: infoSectionSpacing),
       child: Column(
         children: [
-          _DeveloperModeDetector(
-            onEnterDeveloperMode: onEnterDeveloperMode,
+          DeveloperModeDetector(
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: context.raisedSurfaceLevel.colorOf(colorScheme),
@@ -332,51 +317,5 @@ class _Pill extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _DeveloperModeDetector extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onEnterDeveloperMode;
-
-  const _DeveloperModeDetector({
-    required this.child,
-    required this.onEnterDeveloperMode,
-  });
-
-  @override
-  State<_DeveloperModeDetector> createState() => _DeveloperModeDetectorState();
-}
-
-class _DeveloperModeDetectorState extends State<_DeveloperModeDetector> {
-  int _counter = 0;
-  Timer? _timer;
-
-  void _handleTap() {
-    _counter++;
-    if (_counter >= 5) {
-      widget.onEnterDeveloperMode();
-      _resetCounter();
-    } else {
-      _timer?.cancel();
-      _timer = Timer(const Duration(seconds: 1), _resetCounter);
-    }
-  }
-
-  void _resetCounter() {
-    _counter = 0;
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(onTap: _handleTap, child: widget.child);
   }
 }

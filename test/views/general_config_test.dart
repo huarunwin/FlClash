@@ -48,6 +48,24 @@ void main() {
 
   PatchClashConfig config() => container.read(patchClashConfigProvider);
 
+  testWidgets('embedded version enables developer mode after five quick taps', (
+    tester,
+  ) async {
+    embeddedHost = EmbeddedHost(onExit: () {})..version = '0.9.7';
+    addTearDown(() => embeddedHost = null);
+    await pumpGeneralView(tester);
+    final version = find.text('$appName ${installedVersionLabel("0.9.7")}');
+    await tester.ensureVisible(version);
+    await tester.tap(version);
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(version);
+    }
+    expect(container.read(appSettingProvider).developerMode, isFalse);
+    await tester.tap(version);
+    expect(container.read(appSettingProvider).developerMode, isTrue);
+  });
+
   testWidgets('keeps the update settings off the requests group', (
     tester,
   ) async {

@@ -160,6 +160,14 @@ const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.proxyGroups,
 ];
 
+const List<DashboardWidget> embeddedDefaultDashboardWidgets = [
+  DashboardWidget.currentOutbound,
+  DashboardWidget.outboundMode,
+  DashboardWidget.profiles,
+  DashboardWidget.proxyGroups,
+  DashboardWidget.networkSpeed,
+];
+
 /// The field default keeps the shared list because it must be const.
 final List<DashboardWidget> platformDefaultDashboardWidgets = system.isAndroid
     ? androidDefaultDashboardWidgets
@@ -736,7 +744,9 @@ abstract class Config with _$Config {
         themeProps: defaultThemeProps,
         hotKeyActions: defaultHotKeyActions,
         appSettingProps: AppSettingProps(
-          dashboardWidgets: platformDefaultDashboardWidgets,
+          dashboardWidgets: isEmbedded
+              ? embeddedDefaultDashboardWidgets
+              : platformDefaultDashboardWidgets,
         ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
       );

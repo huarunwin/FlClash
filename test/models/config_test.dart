@@ -214,6 +214,34 @@ void main() {
       ]);
     });
 
+    test('only a fresh embedded dashboard puts network speed last', () {
+      final standalone = Config.realFromJson(null);
+      expect(
+        standalone.appSettingProps.dashboardWidgets,
+        platformDefaultDashboardWidgets,
+      );
+      embeddedHost = EmbeddedHost(onExit: () {});
+      addTearDown(() => embeddedHost = null);
+
+      expect(Config.realFromJson(null).appSettingProps.dashboardWidgets, [
+        DashboardWidget.currentOutbound,
+        DashboardWidget.outboundMode,
+        DashboardWidget.profiles,
+        DashboardWidget.proxyGroups,
+        DashboardWidget.networkSpeed,
+      ]);
+      for (final saved in [
+        androidDefaultDashboardWidgets,
+        [DashboardWidget.currentOutbound, DashboardWidget.networkSpeed],
+      ]) {
+        final config = standalone.copyWith.appSettingProps(
+          dashboardWidgets: saved,
+        );
+        final restored = roundTrip(config.toJson, Config.realFromJson);
+        expect(restored.appSettingProps.dashboardWidgets, saved);
+      }
+    });
+
     test('the usage of today is a card of its own, added only by hand', () {
       for (final defaults in [
         defaultDashboardWidgets,

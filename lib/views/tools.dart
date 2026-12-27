@@ -58,7 +58,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         if (!isEmbedded) const _DisclaimerItem(),
         if (enableDeveloperMode) const _DeveloperItem(),
-        const _InfoItem(),
+        if (!isEmbedded) const _InfoItem(),
       ],
     );
   }
@@ -110,7 +110,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _getCoreList(),
       const MitmSection(),
       _getSettingList(),
-      _getOtherList(developerMode),
+      if (!isEmbedded || developerMode) _getOtherList(developerMode),
     ];
     return Scaffold(
       title: context.appLocalizations.tools,

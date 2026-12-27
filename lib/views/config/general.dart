@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/override.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
+import 'package:fl_clash/widgets/developer_mode_detector.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -472,8 +473,22 @@ class GeneralView extends ConsumerWidget {
             title: appLocalizations.logsAndDiagnostics,
             items: _logItems(),
             footer: appLocalizations.logcatDesc,
-            last: true,
+            last: !isEmbedded,
           ),
+          if (embeddedHost case final host?)
+            Center(
+              child: DeveloperModeDetector(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    '$appName ${installedVersionLabel(host.version)}',
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: context.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

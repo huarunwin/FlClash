@@ -67,7 +67,7 @@ void main() {
   );
 
   for (final embedded in [false, true]) {
-    testWidgets('tools disclaimer visibility when embedded=$embedded', (
+    testWidgets('tools info visibility when embedded=$embedded', (
       tester,
     ) async {
       if (embedded) {
@@ -95,9 +95,24 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('About'), findsOneWidget);
+      expect(find.text('About'), embedded ? findsNothing : findsOneWidget);
+      expect(
+        find.text(currentAppLocalizations.other),
+        embedded ? findsNothing : findsOneWidget,
+      );
       expect(find.text('Backup and restore'), findsOneWidget);
       expect(find.text('Disclaimer'), embedded ? findsNothing : findsOneWidget);
+      if (embedded) {
+        container
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(developerMode: true));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(currentAppLocalizations.developerMode),
+          findsOneWidget,
+        );
+        expect(find.text('About'), findsNothing);
+      }
     });
   }
 
