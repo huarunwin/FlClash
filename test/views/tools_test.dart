@@ -66,6 +66,41 @@ void main() {
     },
   );
 
+  for (final embedded in [false, true]) {
+    testWidgets('tools disclaimer visibility when embedded=$embedded', (
+      tester,
+    ) async {
+      if (embedded) {
+        embeddedHost = EmbeddedHost(onExit: () {});
+        addTearDown(() => embeddedHost = null);
+      }
+      const size = Size(430, 1800);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = ProviderContainer(
+        overrides: [
+          noMitmCertificate,
+          profilesProvider.overrideWith(TestProfiles.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container.read(viewSizeProvider.notifier).value = size;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ToolsView()),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('About'), findsOneWidget);
+      expect(find.text('Backup and restore'), findsOneWidget);
+      expect(find.text('Disclaimer'), embedded ? findsNothing : findsOneWidget);
+    });
+  }
+
   final toolDestinations = <String, Type>{
     'Theme': ThemeView,
     'Backup and restore': BackupAndRestore,

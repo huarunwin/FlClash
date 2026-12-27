@@ -6,10 +6,9 @@ import 'package:flutter/foundation.dart';
 const embeddedNamespace = 'flclash_module';
 
 class EmbeddedHost {
-  EmbeddedHost({required this.onExit, required this.onDecline});
+  EmbeddedHost({required this.onExit});
 
   final VoidCallback onExit;
-  final VoidCallback onDecline;
   HttpClient Function()? createClient;
 }
 

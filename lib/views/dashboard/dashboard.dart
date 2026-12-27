@@ -90,6 +90,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final editing = _editing != null;
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
     final appLocalizations = context.appLocalizations;
+    final editAction = IconButtonData(
+      glyph: AppGlyphs.edit,
+      tooltip: appLocalizations.edit,
+      onPressed: () => _edit(layout),
+    );
     return Scaffold(
       backgroundColor: DashboardColors.of(context).page,
       title: appLocalizations.dashboard,
@@ -101,8 +106,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               onPressed: () => _edit(null),
             )
           : null,
-      iconActions: [
-        if (isEmbedded && !editing)
+      iconActions: [if (!isEmbedded && !editing) editAction],
+      selectionActions: [
+        if (isEmbedded && !editing) ...[
           for (final label in [PageLabel.profiles, PageLabel.tools])
             IconButtonData(
               glyph: label == PageLabel.profiles
@@ -112,12 +118,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               onPressed: () =>
                   ref.read(currentPageLabelProvider.notifier).toPage(label),
             ),
-        if (!editing)
-          IconButtonData(
-            glyph: AppGlyphs.edit,
-            tooltip: appLocalizations.edit,
-            onPressed: () => _edit(layout),
-          ),
+          editAction,
+        ],
       ],
       // The providers learn a resize a frame late, too late for the cards.
       body: LayoutBuilder(

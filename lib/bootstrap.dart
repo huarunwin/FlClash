@@ -171,7 +171,7 @@ class Bootstrap {
       unawaited(window?.hide());
     }
     await _handleFailedPreference();
-    if (!await _handlerDisclaimer()) {
+    if (!isEmbedded && !await _handlerDisclaimer()) {
       return;
     }
     await _showCrashRecoveryTip();
@@ -261,11 +261,7 @@ class Bootstrap {
     final isDisclaimerAccepted =
         _isDisclaimerAcceptedByEnvironment || await requestDisclaimerConsent();
     if (!isDisclaimerAccepted) {
-      if (embeddedHost case final host?) {
-        host.onDecline();
-      } else {
-        await _container.read(systemActionProvider.notifier).handleExit();
-      }
+      await _container.read(systemActionProvider.notifier).handleExit();
       return false;
     }
     _container

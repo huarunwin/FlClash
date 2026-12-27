@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/application.dart';
@@ -14,28 +13,12 @@ import 'package:native/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EmbeddedFlClash {
-  EmbeddedFlClash({
-    required this.onExit,
-    required this.onDecline,
-    required this.onConnected,
-  });
+  EmbeddedFlClash({required this.onExit, required this.onConnected});
 
   final VoidCallback onExit;
-  final VoidCallback onDecline;
 
-  static bool canResume(SharedPreferences prefs) {
-    if (!Platform.isAndroid) return false;
-    try {
-      final raw = prefs.getString('$embeddedNamespace.$configKey');
-      if (raw == null) return false;
-      final accepted = jsonDecode(
-        raw,
-      )['appSettingProps']?['acceptedDisclaimerVersion'];
-      return accepted is int && accepted >= disclaimerVersion;
-    } catch (_) {
-      return false;
-    }
-  }
+  static bool canResume(SharedPreferences prefs) =>
+      Platform.isAndroid && prefs.containsKey('$embeddedNamespace.$configKey');
 
   final ValueChanged<bool> onConnected;
   Future<ProviderContainer>? _session;
@@ -52,7 +35,7 @@ class EmbeddedFlClash {
     if (!Platform.isAndroid || embeddedHost != null) {
       throw StateError('Expected one embedded Android session');
     }
-    final host = EmbeddedHost(onExit: onExit, onDecline: onDecline);
+    final host = EmbeddedHost(onExit: onExit);
     embeddedHost = host;
     await RustLib.init();
     final version = await system.init(() => app!.getDeviceInfo());
