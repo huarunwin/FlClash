@@ -89,6 +89,35 @@ class AboutView extends ConsumerWidget {
     );
   }
 
+  Widget _buildContributorsSection(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      title: appLocalizations.otherContributors,
+      items: [
+        for (final contributor in _contributors)
+          ListItem(
+            leading: Container(
+              width: 40,
+              height: 40,
+              foregroundDecoration: BoxDecoration(
+                shape: BoxShape.circle,
+                image: DecorationImage(
+                  image: AssetImage(embeddedAsset(contributor.avatar)),
+                  fit: BoxFit.cover,
+                ),
+              ),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.colorScheme.primaryContainer,
+              ),
+            ),
+            title: Text(contributor.name),
+            subtitle: Text(appLocalizations.appIconDesign),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
@@ -184,31 +213,7 @@ class AboutView extends ConsumerWidget {
               ],
             ),
           _buildMoreSection(context, buildLeading),
-          generateSection(
-            title: appLocalizations.otherContributors,
-            items: [
-              for (final contributor in _contributors)
-                ListItem(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    foregroundDecoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: DecorationImage(
-                        image: AssetImage(embeddedAsset(contributor.avatar)),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: context.colorScheme.primaryContainer,
-                    ),
-                  ),
-                  title: Text(contributor.name),
-                  subtitle: Text(appLocalizations.appIconDesign),
-                ),
-            ],
-          ),
+          _buildContributorsSection(context),
         ],
       ),
     );

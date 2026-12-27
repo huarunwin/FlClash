@@ -230,7 +230,7 @@ class Bootstrap {
 
   Future<void> _handleFailedPreference() async {
     if (await preferences.isInit) return;
-    if (isEmbedded) throw StateError('Preferences unavailable');
+    if (isEmbedded) throw const EmbeddedPreferencesException();
     final res = await dialogs.showMessage(
       title: currentAppLocalizations.tip,
       message: TextSpan(text: currentAppLocalizations.cacheCorrupt),

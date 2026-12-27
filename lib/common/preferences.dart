@@ -13,6 +13,13 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class EmbeddedPreferencesException implements Exception {
+  const EmbeddedPreferencesException();
+
+  @override
+  String toString() => 'Cannot read FlClash preferences';
+}
+
 class Preferences {
   static Preferences? _instance;
   var _store = ResolveOnce(_open);
@@ -98,11 +105,15 @@ class Preferences {
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;
+      if (isEmbedded && preferences == null) {
+        throw const EmbeddedPreferencesException();
+      }
       final configString = preferences?.getString(_key(configKey));
       if (configString == null) return null;
       final Map<String, Object?>? configMap = json.decode(configString);
       return configMap;
     } catch (e) {
+      if (isEmbedded) throw const EmbeddedPreferencesException();
       commonPrint.log(
         'getConfigMap error ${e.toString()}',
         logLevel: LogLevel.warning,
@@ -194,7 +205,14 @@ class Preferences {
   }
 
   Future<void> clearPreferences() async {
-    final sharedPreferencesIns = await _store.value;
+    var sharedPreferencesIns = await _store.value;
+    if (isEmbedded && sharedPreferencesIns == null) {
+      _store = ResolveOnce(_open);
+      sharedPreferencesIns = await _store.value;
+      if (sharedPreferencesIns == null) {
+        throw const EmbeddedPreferencesException();
+      }
+    }
     if (sharedPreferencesIns == null) return;
     if (!isEmbedded) {
       await sharedPreferencesIns.clear();
@@ -203,7 +221,9 @@ class Preferences {
     for (final key in sharedPreferencesIns.getKeys().where(
       (key) => key.startsWith('$embeddedNamespace.'),
     )) {
-      await sharedPreferencesIns.remove(key);
+      if (!await sharedPreferencesIns.remove(key)) {
+        throw const EmbeddedPreferencesException();
+      }
     }
   }
 }

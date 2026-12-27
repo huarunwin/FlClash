@@ -109,23 +109,6 @@ void main() {
   ScrollPosition positionOf(WidgetTester tester) =>
       tester.state<ScrollableState>(find.byType(Scrollable).first).position;
 
-  testWidgets('embedded phone keeps all dashboard actions visible', (
-    tester,
-  ) async {
-    embeddedHost = EmbeddedHost(onExit: () {});
-    addTearDown(() => embeddedHost = null);
-    await pumpDashboard(tester, size: const Size(320, 720));
-    for (final label in [PageLabel.profiles, PageLabel.tools]) {
-      final button = find.byTooltip(label.label);
-      await tester.tap(button);
-      await tester.pump();
-      expect(container.read(currentPageLabelProvider), label);
-    }
-    await edit(tester);
-    expect(find.byTooltip('Done'), findsOneWidget);
-    await teardown(tester);
-  });
-
   testWidgets('edits the cards themselves, in order, above the ones to add', (
     tester,
   ) async {

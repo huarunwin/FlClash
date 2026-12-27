@@ -10,12 +10,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 
 class InitErrorApp extends StatelessWidget {
+  final String? clearDataTip;
   final Object error;
   final StackTrace stack;
   final AsyncCallback onClearData;
   final AsyncCallback onExit;
 
   const InitErrorApp({
+    this.clearDataTip,
     super.key,
     required this.error,
     required this.stack,
@@ -46,6 +48,7 @@ class InitErrorApp extends StatelessWidget {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: InitErrorScreen(
+        clearDataTip: clearDataTip,
         error: error,
         stack: stack,
         onClearData: onClearData,
@@ -56,12 +59,14 @@ class InitErrorApp extends StatelessWidget {
 }
 
 class InitErrorScreen extends StatefulWidget {
+  final String? clearDataTip;
   final Object error;
   final StackTrace stack;
   final AsyncCallback onClearData;
   final AsyncCallback onExit;
 
   const InitErrorScreen({
+    this.clearDataTip,
     super.key,
     required this.error,
     required this.stack,
@@ -128,7 +133,9 @@ class _InitErrorScreenState extends State<InitErrorScreen> {
                 child: Text(appLocalizations.confirm),
               ),
             ],
-            child: Text(appLocalizations.clearDataAndExitTip),
+            child: Text(
+              widget.clearDataTip ?? appLocalizations.clearDataAndExitTip,
+            ),
           );
         },
       ),

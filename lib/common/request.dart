@@ -60,9 +60,10 @@ class Request {
     releaseDio.httpClientAdapter = _OverridesAwareAdapter(_verifyingClient);
   }
 
-  HttpClient _verifyingClient() => HttpClient()
-    ..badCertificateCallback = ((_, _, _) => false)
-    ..findProxy = _findProxy;
+  HttpClient _verifyingClient() =>
+      (embeddedHost?.createClient?.call() ?? HttpClient())
+        ..badCertificateCallback = ((_, _, _) => false)
+        ..findProxy = _findProxy;
 
   String _findProxy(Uri uri) => _proxyFor?.call(uri) ?? 'DIRECT';
 

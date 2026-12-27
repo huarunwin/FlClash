@@ -51,7 +51,9 @@ Widget buildManagerStack({
 }
 
 class Application extends ConsumerStatefulWidget {
-  const Application({super.key});
+  const Application({super.key, this.onInitFailure});
+
+  final void Function(Object, StackTrace)? onInitFailure;
 
   @override
   ConsumerState<Application> createState() => ApplicationState();
@@ -74,15 +76,15 @@ class ApplicationState extends ConsumerState<Application> {
       if (globalState.navigatorKey.currentContext != null) {
         try {
           await bootstrap.attach();
-        } catch (_) {
-          if (!isEmbedded) rethrow;
-          embeddedHost!.onExit();
+        } catch (error, stack) {
+          if (widget.onInitFailure == null) rethrow;
+          if (mounted) widget.onInitFailure!(error, stack);
           return;
         }
         if (!mounted || !globalState.isAttach) return;
       } else {
-        if (isEmbedded) {
-          embeddedHost!.onExit();
+        if (widget.onInitFailure case final failure?) {
+          failure(StateError('Missing proxy navigator'), StackTrace.current);
           return;
         }
         exit(0);

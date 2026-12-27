@@ -15,7 +15,14 @@ class FlClashHttpOverrides extends HttpOverrides {
 
   static const _coreRootsAsset = 'concord/assets/ca-certificates.crt';
 
-  /// The bundle the core embeds; only release CI fills it.
+  static Future<SecurityContext> embeddedContext(String asset) async {
+    final data = await rootBundle.load(asset);
+    if (data.lengthInBytes == 0) throw StateError('Empty CA bundle');
+    return SecurityContext(withTrustedRoots: true)..setTrustedCertificatesBytes(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+  }
+
   static Future<void> trustCoreRoots() async {
     try {
       final data = await rootBundle.load(_coreRootsAsset);
