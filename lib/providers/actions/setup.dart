@@ -536,9 +536,7 @@ class SetupAction extends _$SetupAction
     final seq = await _core.updateConfig(
       configPatchOf(
         _applier.effectivePatchConfig(
-          isEmbedded
-              ? ref.read(configInputsProvider).patchConfig
-              : ref.read(patchClashConfigProvider),
+          ref.read(patchClashConfigProvider),
           session,
         ),
         authentication: ref

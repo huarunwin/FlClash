@@ -107,11 +107,6 @@ Future<String?> profileMatchTarget(Ref ref, int profileId) async {
 @riverpod
 ProfileOverrides profileOverrides(Ref ref, int? profileId) {
   final profile = ref.watch(profileProvider(profileId));
-  if (isEmbedded && profile?.overrides.legacyGeneral != null) {
-    return profile!.overrides.overLegacySettings(
-      ref.watch(patchClashConfigProvider),
-    );
-  }
   return profile?.type == ProfileType.custom
       ? ref.watch(
           patchClashConfigProvider.select(

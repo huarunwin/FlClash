@@ -42,9 +42,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resources => '资源';
 
   @override
-  String get usageDailyOnly => '仅记录每日流量总量';
-
-  @override
   String get usageDay => '日';
 
   @override

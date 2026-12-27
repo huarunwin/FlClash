@@ -171,12 +171,6 @@ abstract class AppLocalizations {
   /// **'Resources'**
   String get resources;
 
-  /// No description provided for @usageDailyOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Record daily totals only'**
-  String get usageDailyOnly;
-
   /// No description provided for @usageDay.
   ///
   /// In en, this message translates to:

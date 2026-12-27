@@ -42,9 +42,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resources => 'Resources';
 
   @override
-  String get usageDailyOnly => 'Record daily totals only';
-
-  @override
   String get usageDay => 'Day';
 
   @override

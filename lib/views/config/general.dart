@@ -356,12 +356,6 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.trafficStatistics,
         update: (state, value) => state.copyWith(trafficStatistics: value),
       ),
-      if (isEmbedded)
-        _appSettingToggle(
-          title: (l) => l.usageDailyOnly,
-          select: (state) => state.usageDailyOnly == true,
-          update: (state, value) => state.copyWith(usageDailyOnly: value),
-        ),
       const FindProcessItem(),
       _appSettingToggle(
         title: (l) => l.autoCloseConnections,

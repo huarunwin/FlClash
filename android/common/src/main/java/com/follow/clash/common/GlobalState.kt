@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.os.Build
 import android.util.Log
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,14 +15,24 @@ object GlobalState : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatch
     private const val ANY_PID = 0
     private const val EVERY_EXIT_RECORD = 0
 
+    private const val EMBEDDED_NAMESPACE = "flclash_module"
+
     var embedded = false
         private set
 
-    val homeDirectory: java.io.File
-        get() = if (embedded) application.filesDir.resolve("flclash").apply { mkdirs() } else application.filesDir
+    fun scopedDirectory(base: File): File =
+        if (embedded) base.resolve(EMBEDDED_NAMESPACE).apply { mkdirs() } else base
+
+    private val storagePrefix: String
+        get() = if (embedded) "$EMBEDDED_NAMESPACE." else ""
+
+    fun scopedName(name: String): String = storagePrefix + name
+
+    val homeDirectory: File
+        get() = scopedDirectory(application.filesDir)
 
     val preferencePrefix: String
-        get() = if (embedded) "flutter.flclash." else "flutter."
+        get() = "flutter.$storagePrefix"
 
     val packageName: String
         get() = application.packageName

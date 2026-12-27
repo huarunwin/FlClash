@@ -31,7 +31,6 @@ typedef _Shown = ({
   int from,
   int to,
   List<UsageSum> bars,
-  UsageSum? dayTotal,
   List<UsageTop> tops,
 });
 
@@ -121,9 +120,6 @@ class _UsageViewState extends ConsumerState<UsageView>
     final from = day ?? range.from;
     final to = day ?? range.to;
     final bars = ref.watch(usageBarsProvider(range)).value;
-    final total = isEmbedded && range.period == UsagePeriod.day
-        ? ref.watch(usageTotalProvider(from, to)).value
-        : null;
     final tops = [
       for (final dimension in _dimensions)
         ref.watch(usageTopProvider(dimension, from, to)),
@@ -135,7 +131,6 @@ class _UsageViewState extends ConsumerState<UsageView>
         from: from,
         to: to,
         bars: bars,
-        dayTotal: total,
         tops: [
           for (final top in tops)
             top.value ?? (rows: const <UsageRank>[], count: 0),
@@ -151,7 +146,7 @@ class _UsageViewState extends ConsumerState<UsageView>
     required bool wide,
   }) {
     final l = context.appLocalizations;
-    final (:range, :selected, :from, :to, :bars, :tops, :dayTotal) = shown;
+    final (:range, :selected, :from, :to, :bars, :tops) = shown;
     final hour = range.period == UsagePeriod.day && selected != null;
     final note = hour ? l.usageAllDay(usageRangeTitle(context, range)) : null;
     final scope =
@@ -196,7 +191,6 @@ class _UsageViewState extends ConsumerState<UsageView>
         periods,
       const SizedBox(height: 12),
       UsageSummary(
-        dayTotal: dayTotal,
         range: range,
         bars: bars,
         selected: selected,

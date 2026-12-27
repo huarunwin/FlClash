@@ -42,9 +42,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resources => '리소스';
 
   @override
-  String get usageDailyOnly => '일별 합계만 기록';
-
-  @override
   String get usageDay => '일';
 
   @override

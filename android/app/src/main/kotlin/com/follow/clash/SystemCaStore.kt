@@ -1,6 +1,7 @@
 package com.follow.clash
 
 import android.content.Context
+import com.follow.clash.common.GlobalState
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
@@ -79,7 +80,7 @@ object SystemCaStore {
     }
 
     private fun preferences(context: Context) =
-        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        context.getSharedPreferences(GlobalState.scopedName(PREFERENCES), Context.MODE_PRIVATE)
 
     private fun rootAvailable(): Boolean {
         val directories = System.getenv("PATH").orEmpty().split(':') + listOf("/system/xbin", "/sbin")
@@ -103,7 +104,7 @@ object SystemCaStore {
         der: ByteArray,
         block: (work: File, cert: File) -> T,
     ): T {
-        val work = File(context.cacheDir, ASSETS)
+        val work = File(GlobalState.scopedDirectory(context.cacheDir), ASSETS)
         work.deleteRecursively()
         work.mkdirs()
         try {

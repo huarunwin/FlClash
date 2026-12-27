@@ -6,13 +6,8 @@ import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/usage_period.dart';
 import 'package:fl_clash/state.dart';
-import 'package:flclash_embed/usage.dart'
-    show UsageSum, UsageItem, UsageDimension, UsageRank;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' show basename;
-
-export 'package:flclash_embed/usage.dart'
-    show UsageSum, UsageItem, UsageDimension, UsageRank;
 
 part 'generated/usage.g.dart';
 
@@ -33,7 +28,6 @@ const _batchMark = 'batch';
 class UsageSample {
   const UsageSample({
     required this.slot,
-    this.dailyTotal,
     required this.app,
     required this.domain,
     required this.host,
@@ -44,7 +38,6 @@ class UsageSample {
   });
 
   final DateTime slot;
-  final int? dailyTotal;
   final String app;
   final String domain;
   final String host;
@@ -55,6 +48,57 @@ class UsageSample {
 }
 
 typedef UsageStored = ({int id, List<UsageSample> samples});
+
+class UsageSum {
+  const UsageSum({
+    this.proxyUp = 0,
+    this.proxyDown = 0,
+    this.directUp = 0,
+    this.directDown = 0,
+  });
+
+  final int proxyUp;
+  final int proxyDown;
+  final int directUp;
+  final int directDown;
+
+  int get up => proxyUp + directUp;
+  int get down => proxyDown + directDown;
+  int get proxy => proxyUp + proxyDown;
+  int get direct => directUp + directDown;
+  int get total => proxy + direct;
+
+  /// Rounded half up in integers, so a float error never decides a half.
+  int get proxyPercent => total == 0 ? 0 : (proxy * 200 + total) ~/ (total * 2);
+
+  UsageSum operator +(UsageSum other) => UsageSum(
+    proxyUp: proxyUp + other.proxyUp,
+    proxyDown: proxyDown + other.proxyDown,
+    directUp: directUp + other.directUp,
+    directDown: directDown + other.directDown,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is UsageSum &&
+      other.proxyUp == proxyUp &&
+      other.proxyDown == proxyDown &&
+      other.directUp == directUp &&
+      other.directDown == directDown;
+
+  @override
+  int get hashCode => Object.hash(proxyUp, proxyDown, directUp, directDown);
+
+  @override
+  String toString() =>
+      'UsageSum(proxy: $proxyUp/$proxyDown, direct: $directUp/$directDown)';
+}
+
+enum UsageDimension { app, domain, host, node }
+
+typedef UsageRank = ({String name, int up, int down});
+
+typedef UsageItem = ({UsageDimension dimension, String name});
 
 @DataClassName('UsageHourRow')
 class UsageHours extends Table {
@@ -164,14 +208,14 @@ class UsageDatabase extends _$UsageDatabase {
 
   int _add(Batch writes, UsageSample sample) {
     final time = sample.slot.toLocal();
-    final day = sample.dailyTotal ?? usageDay(time);
+    final day = usageDay(time);
     final up = Constant(sample.up);
     final down = Constant(sample.down);
     writes.insert(
       usageHours,
       UsageHoursCompanion.insert(
         day: day,
-        hour: sample.dailyTotal == null ? time.hour : -1,
+        hour: time.hour,
         direct: sample.direct,
         up: sample.up,
         down: sample.down,
@@ -181,7 +225,6 @@ class UsageDatabase extends _$UsageDatabase {
             UsageHoursCompanion.custom(up: old.up + up, down: old.down + down),
       ),
     );
-    if (sample.dailyTotal != null) return day;
     writes.insert(
       usageRecords,
       UsageRecordsCompanion.insert(
@@ -211,22 +254,8 @@ class UsageDatabase extends _$UsageDatabase {
     return _hourSums(usageHours.hour, usageHours.day.equals(day));
   }
 
-  Future<Map<int, UsageSum>> days(int from, int to) async {
-    final where = usageHours.day.isBetweenValues(from, to);
-    if (!isEmbedded) return _hourSums(usageHours.day, where);
-    final days = await _hourSums(
-      usageHours.day,
-      where & usageHours.hour.isBiggerOrEqualValue(0),
-    );
-    final totals = await (select(
-      usageHours,
-    )..where((t) => where & t.hour.equals(-1))).get();
-    for (final row in totals) {
-      days[row.day] =
-          (days[row.day] ?? const UsageSum()) +
-          UsageSum(unknownUp: row.up, unknownDown: row.down);
-    }
-    return days;
+  Future<Map<int, UsageSum>> days(int from, int to) {
+    return _hourSums(usageHours.day, usageHours.day.isBetweenValues(from, to));
   }
 
   Future<Map<int, UsageSum>> _hourSums(

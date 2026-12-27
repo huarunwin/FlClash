@@ -163,13 +163,12 @@ internal class ServiceChannel(
     }
 
     private fun setUsageRecording(call: MethodCall, result: MethodChannel.Result) {
-        val mode = call.arguments as? Map<*, *>
-        val on = (mode?.get("on") ?: call.arguments) as? Boolean
+        val on = call.arguments as? Boolean
         if (on == null) {
             result.error("INVALID_ARGUMENT", "The recording switch is a boolean", null)
             return
         }
-        val done = machine.spool.accept(on, mode?.get("dailyOnly") == true)
+        val done = machine.spool.accept(on)
         scope.launch(Dispatchers.IO) {
             runCatching { machine.spool.applySwitches() }
             runCatching { done.await() }

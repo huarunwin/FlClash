@@ -62,7 +62,7 @@ internal class UsageCollector(
 
         val spool: UsageSpool by lazy {
             UsageSpool(
-                dir = File(GlobalState.application.noBackupFilesDir, "usage-spool"),
+                dir = File(GlobalState.scopedDirectory(GlobalState.application.noBackupFilesDir), "usage-spool"),
                 source = object : UsageSource {
                     override fun take() = UsageBatch(Core.takeUsage(), System.currentTimeMillis())
 
@@ -75,7 +75,7 @@ internal class UsageCollector(
 
         fun launch() {
             val application = GlobalState.application
-            spool.accept(application.usageRecording, application.dailyUsageOnly)
+            spool.accept(application.usageRecording)
             UsageCollector(spool, ServiceState.runState, application.screenOn(), log = GlobalState::log)
                 .start(GlobalState + Dispatchers.IO)
         }

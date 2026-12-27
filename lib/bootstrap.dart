@@ -19,7 +19,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class Bootstrap {
@@ -186,15 +185,6 @@ class Bootstrap {
     await _container.read(coreActionProvider.notifier).startCore();
     try {
       if (!_bootDecision.isDegraded) {
-        if (isEmbedded) {
-          final prefs = await SharedPreferences.getInstance();
-          if (prefs.getBool(importedModulesKey) == true) {
-            await _container
-                .read(mitmModulesActionProvider.notifier)
-                .recheckConsent();
-            await prefs.remove(importedModulesKey);
-          }
-        }
         await _container.read(setupActionProvider.notifier).initStatus();
       }
     } finally {

@@ -50,7 +50,9 @@ class AppPath {
     Future<Directory> scoped(Future<Directory> Function() resolve) async {
       final directory = await resolve();
       if (!isEmbedded) return directory;
-      return Directory(join(directory.path, 'flclash')).create(recursive: true);
+      return Directory(
+        join(directory.path, embeddedNamespace),
+      ).create(recursive: true);
     }
 
     _dataDir = ResolveOnce(() => scoped(supportDirectory));

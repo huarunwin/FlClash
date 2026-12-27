@@ -94,16 +94,7 @@ internal fun replayOf(start: StoredState, secrets: PlatformSecrets): JsonObject 
 }
 
 val Application.usageRecording: Boolean
-    get() = savedUsageConfig?.let(::usageRecordingFrom) ?: !GlobalState.embedded
-
-private val Application.savedUsageConfig: String?
-    get() = runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}config", null) }.getOrNull()
-
-val Application.dailyUsageOnly: Boolean
-    get() = GlobalState.embedded && runCatching {
-        JsonParser.parseString(savedUsageConfig).asJsonObject.getAsJsonObject("appSettingProps")
-            ?.get("usageDailyOnly")?.asBoolean == true
-    }.getOrDefault(true)
+    get() = usageRecordingFrom(runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}config", null) }.getOrNull())
 
 internal fun usageRecordingFrom(config: String?): Boolean = runCatching {
     JsonParser.parseString(config).asJsonObject.getAsJsonObject("appSettingProps")?.get("trafficStatistics")?.asBoolean
@@ -127,7 +118,7 @@ fun PackageManager.getPackageLabel(packageName: String): String? =
 // A directory per package, so a new version replaces only that package's icon
 // file; `icons` holds the flat layout of earlier releases.
 private val packageIconDir by lazy {
-    val cacheDir = GlobalState.application.cacheDir
+    val cacheDir = GlobalState.scopedDirectory(GlobalState.application.cacheDir)
     File(cacheDir, "icons").deleteRecursively()
     File(cacheDir, "package_icons")
 }

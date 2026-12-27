@@ -9,8 +9,6 @@ import 'package:flutter/widgets.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-export 'package:flclash_embed/usage.dart' show UsagePeriod;
-
 enum SupportPlatform {
   Windows,
   MacOS,
@@ -476,6 +474,8 @@ enum DashboardWidget {
 
 /// How [DashboardWidget.currentOutbound] looks: its backdrop and start button.
 enum StatusCardStyle { classic, bloom }
+
+enum UsagePeriod { day, week, month }
 
 enum RequestsSegment { connections, http, dns }
 

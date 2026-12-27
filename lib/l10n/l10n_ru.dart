@@ -42,9 +42,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get resources => 'Ресурсы';
 
   @override
-  String get usageDailyOnly => 'Записывать только итоги за день';
-
-  @override
   String get usageDay => 'День';
 
   @override

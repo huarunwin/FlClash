@@ -190,41 +190,20 @@ class UsageAction extends _$UsageAction {
 }
 
 UsageStored _decode(String text) {
-  final data = json.decode(text) as Map<String, Object?>;
-  final entries = data['entries'] as List;
-  return (
-    id: data['id'] as int,
-    samples: [
-      for (final item in entries)
-        if (item['day'] case final int day)
-          UsageSample(
-            slot: DateTime.utc(1970),
-            dailyTotal: day,
-            app: '',
-            domain: '',
-            host: '',
-            node: '',
-            direct: false,
-            up: item['up'],
-            down: item['down'],
-          )
-        else
-          _sample(UsageEntry.fromJson(item)),
-    ],
-  );
+  final batch = UsageBatch.fromJson(json.decode(text) as Map<String, Object?>);
+  return (id: batch.id, samples: _samples(batch));
 }
 
 List<UsageSample> _samples(UsageBatch batch) => [
-  for (final entry in batch.entries) _sample(entry),
+  for (final entry in batch.entries)
+    UsageSample(
+      slot: DateTime.fromMillisecondsSinceEpoch(entry.slot, isUtc: true),
+      app: entry.app,
+      domain: entry.domain,
+      host: entry.host,
+      node: entry.node,
+      direct: entry.direct,
+      up: entry.up,
+      down: entry.down,
+    ),
 ];
-
-UsageSample _sample(UsageEntry entry) => UsageSample(
-  slot: DateTime.fromMillisecondsSinceEpoch(entry.slot, isUtc: true),
-  app: entry.app,
-  domain: entry.domain,
-  host: entry.host,
-  node: entry.node,
-  direct: entry.direct,
-  up: entry.up,
-  down: entry.down,
-);
