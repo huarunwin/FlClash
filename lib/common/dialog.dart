@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'app_localizations.dart';
 import 'context.dart';
+import 'embedding.dart';
 import 'input_limits.dart';
 import 'print.dart';
 import 'string.dart';
@@ -244,11 +245,20 @@ class Dialogs {
       return;
     }
     commonPrint.log('banner: $text');
-    final context = rootNavigatorKey.currentContext;
-    if (context == null) {
+    void show() {
+      final context = rootNavigatorKey.currentContext;
+      if (context == null) return;
+      BannerHost.maybeOf(context)?.show(text, level: level, onTap: onTap);
+    }
+
+    final host = embeddedHost;
+    if (host != null &&
+        !host.visible &&
+        (level == BannerLevel.warning || level == BannerLevel.error)) {
+      host.deferBanner(text, show);
       return;
     }
-    BannerHost.maybeOf(context)?.show(text, level: level, onTap: onTap);
+    show();
   }
 
   Future<void> copy(String text) async {

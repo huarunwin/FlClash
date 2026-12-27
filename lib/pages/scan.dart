@@ -62,6 +62,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
   Timer? _invalidHintTimer;
   Future<void>? _starting;
   bool _disableAnimations = false;
+  bool _visible = true;
   bool _leaving = false;
   bool _holdsLastFrame = false;
   bool _picking = false;
@@ -82,6 +83,19 @@ class _ScanPageState extends ConsumerState<ScanPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _disableAnimations = context.disableAnimations;
+    final visible = EmbeddedNavigation.maybeOf(context)?.visible ?? true;
+    if (_visible != visible) {
+      _visible = visible;
+      scheduleMicrotask(() {
+        if (!mounted || _leaving || visible != _visible) return;
+        if (!visible) {
+          unawaited(_controller.stop());
+        } else if (WidgetsBinding.instance.lifecycleState ==
+            AppLifecycleState.resumed) {
+          _resume();
+        }
+      });
+    }
     _syncEffect();
   }
 
@@ -107,7 +121,11 @@ class _ScanPageState extends ConsumerState<ScanPage>
   // the first start is still pending, and a second `start` would throw.
   Future<void> _start() async {
     final state = _controller.value;
-    if (_leaving || !routeSettled || state.isStarting || state.isRunning) {
+    if (!_visible ||
+        _leaving ||
+        !routeSettled ||
+        state.isStarting ||
+        state.isRunning) {
       return;
     }
     final starting = _starting = _controller.start();
@@ -123,6 +141,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
     } finally {
       if (identical(_starting, starting)) {
         _starting = null;
+        if (mounted && !_visible && !_leaving) await _controller.stop();
       }
     }
   }
@@ -154,7 +173,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
   }
 
   void _handleCapture(BarcodeCapture capture) {
-    if (_leaving || !mounted || capture.barcodes.isEmpty) {
+    if (!_visible || _leaving || !mounted || capture.barcodes.isEmpty) {
       return;
     }
     final url = profileUrlFromQrCodes(
@@ -185,7 +204,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
   // `pop` takes the top route, which is another one once this page is closing
   // or a dialog covers it, and a closing page stays mounted until it is gone.
   Future<void> _leave([String? url]) async {
-    if (_leaving || ModalRoute.isCurrentOf(context) == false) {
+    if (!_visible || _leaving || ModalRoute.isCurrentOf(context) == false) {
       return;
     }
     await _release();
@@ -220,6 +239,22 @@ class _ScanPageState extends ConsumerState<ScanPage>
     unawaited(ref.read(systemActionProvider.notifier).openAppSettings());
   }
 
+  void _resume() {
+    if (!_visible || _picking) {
+      return;
+    }
+    // Retrying a denied permission on every resume would reopen the
+    // system dialog as soon as the user dismisses it.
+    final denied =
+        _controller.value.error?.errorCode ==
+        MobileScannerErrorCode.permissionDenied;
+    final restart = !denied || _restartAfterSettings;
+    _restartAfterSettings = false;
+    if (restart) {
+      unawaited(_start());
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
@@ -229,19 +264,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
       case AppLifecycleState.paused:
         return;
       case AppLifecycleState.resumed:
-        if (_picking) {
-          return;
-        }
-        // Retrying a denied permission on every resume would reopen the
-        // system dialog as soon as the user dismisses it.
-        final denied =
-            _controller.value.error?.errorCode ==
-            MobileScannerErrorCode.permissionDenied;
-        final restart = !denied || _restartAfterSettings;
-        _restartAfterSettings = false;
-        if (restart) {
-          unawaited(_start());
-        }
+        _resume();
       case AppLifecycleState.inactive:
         unawaited(_controller.stop());
     }
@@ -282,6 +305,7 @@ class _ScanPageState extends ConsumerState<ScanPage>
                     Positioned.fill(
                       child: MobileScanner(
                         controller: _controller,
+                        useAppLifecycleState: !isEmbedded,
                         errorBuilder: (_, _) => const SizedBox.shrink(),
                       ),
                     ),

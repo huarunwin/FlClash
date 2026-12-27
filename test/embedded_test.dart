@@ -7,6 +7,7 @@ import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' show BannerLevel;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/test_app.dart';
@@ -106,6 +107,28 @@ void main() {
     expect(find.byTooltip('Done'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('errors wait for the visible module and retain their action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const TestApp(child: SizedBox.shrink()));
+    final host = embeddedHost!..visible = false;
+    var taps = 0;
+    dialogs.showBanner('failed', level: BannerLevel.error, onTap: () => taps++);
+    host.showPendingBanners();
+    await tester.pump(const Duration(seconds: 8));
+    expect(find.text('failed'), findsNothing);
+    host.visible = true;
+    host.showPendingBanners();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('failed'));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+    host.showPendingBanners();
+    await tester.pumpAndSettle();
+    expect(find.text('failed'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('startup recovery can exit without clearing module data', (

@@ -23,6 +23,35 @@ typedef EmbeddedPalette = ({
   Color surfaceContainerHighest,
 });
 
+class EmbeddedNavigation extends InheritedWidget {
+  const EmbeddedNavigation({
+    super.key,
+    required this.visible,
+    required this.frame,
+    required super.child,
+  });
+
+  final bool visible;
+  final Widget Function(Widget page) frame;
+
+  static EmbeddedNavigation? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EmbeddedNavigation>();
+
+  @override
+  bool updateShouldNotify(EmbeddedNavigation oldWidget) =>
+      oldWidget.visible != visible || oldWidget.frame != frame;
+}
+
+class EmbeddedRoot extends StatelessWidget {
+  const EmbeddedRoot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      EmbeddedNavigation.maybeOf(context)?.frame(child) ?? child;
+}
+
 class EmbeddedHost extends ChangeNotifier {
   EmbeddedHost({required this.onExit});
 
@@ -34,6 +63,25 @@ class EmbeddedHost extends ChangeNotifier {
   late String clearDataTip;
   EmbeddedPalette? _palette;
   bool _follow = true;
+  final _pendingBanners = <String, VoidCallback>{};
+  bool visible = true;
+
+  void deferBanner(String text, VoidCallback show) {
+    _pendingBanners.remove(text);
+    _pendingBanners[text] = show;
+    if (_pendingBanners.length > 8) {
+      _pendingBanners.remove(_pendingBanners.keys.first);
+    }
+  }
+
+  void showPendingBanners() {
+    if (!visible) return;
+    final pending = _pendingBanners.values.toList();
+    _pendingBanners.clear();
+    for (final show in pending) {
+      show();
+    }
+  }
 
   EmbeddedPalette? get palette => _follow ? _palette : null;
 

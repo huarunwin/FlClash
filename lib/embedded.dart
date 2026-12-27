@@ -20,7 +20,8 @@ import 'package:native/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
-export 'common/embedding.dart' show EmbeddedPalette;
+export 'common/embedding.dart'
+    show EmbeddedNavigation, EmbeddedPalette, EmbeddedRoot;
 
 String embeddedVersion(String pubspec) {
   final manifest = loadYaml(pubspec);
@@ -124,7 +125,9 @@ class EmbeddedFlClash {
 
   Widget failurePage(Object error, StackTrace stack) {
     final preferencesOnly = error is EmbeddedPreferencesException;
-    return InitErrorApp(
+    final navigator = GlobalKey<NavigatorState>();
+    final errorApp = InitErrorApp(
+      navigatorKey: navigator,
       error: error,
       stack: stack,
       clearDataTip: preferencesOnly ? clearPreferencesTip : clearDataTip,
@@ -138,6 +141,7 @@ class EmbeddedFlClash {
       },
       onExit: () async => _exit(),
     );
+    return _EmbeddedBack(navigator: navigator, child: errorApp);
   }
 
   Future<ProviderContainer> _open() async {
@@ -191,19 +195,51 @@ class _ProxyNavigatorState extends State<_ProxyNavigator> {
   Widget? _error;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final host = embeddedHost;
+    if (host == null) return;
+    final visible = EmbeddedNavigation.maybeOf(context)?.visible ?? true;
+    if (host.visible == visible) return;
+    host.visible = visible;
+    if (visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && host == embeddedHost) host.showPendingBanners();
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_error case final error?) return error;
-    final active = TickerMode.valuesOf(context).enabled;
-    return NavigatorPopHandler<Object?>(
-      enabled: active,
-      onPopWithResult: (_) {
-        if (active) globalState.navigatorKey.currentState?.maybePop();
-      },
+    return _EmbeddedBack(
+      navigator: globalState.navigatorKey,
       child: Application(
         onInitFailure: (error, stack) {
           if (mounted) setState(() => _error = widget.onFailure(error, stack));
         },
       ),
+    );
+  }
+}
+
+class _EmbeddedBack extends StatelessWidget {
+  const _EmbeddedBack({required this.navigator, required this.child});
+
+  final GlobalKey<NavigatorState> navigator;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final active =
+        EmbeddedNavigation.maybeOf(context)?.visible ??
+        TickerMode.valuesOf(context).enabled;
+    return NavigatorPopHandler<Object?>(
+      enabled: active,
+      onPopWithResult: (_) {
+        if (active) navigator.currentState?.maybePop();
+      },
+      child: child,
     );
   }
 }

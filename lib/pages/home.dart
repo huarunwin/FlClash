@@ -51,9 +51,11 @@ class HomePage extends ConsumerWidget {
           .firstWhere((item) => item.label == PageLabel.dashboard);
       return PageActivityScope(
         isActive: TickerMode.valuesOf(context).enabled,
-        child: KeyedSubtree(
-          key: const GlobalObjectKey(PageLabel.dashboard),
-          child: dashboard.builder(context),
+        child: EmbeddedRoot(
+          child: KeyedSubtree(
+            key: const GlobalObjectKey(PageLabel.dashboard),
+            child: dashboard.builder(context),
+          ),
         ),
       );
     }

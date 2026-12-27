@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 
 class InitErrorApp extends StatelessWidget {
+  final GlobalKey<NavigatorState>? navigatorKey;
   final String? clearDataTip;
   final Object error;
   final StackTrace stack;
@@ -17,6 +18,7 @@ class InitErrorApp extends StatelessWidget {
   final AsyncCallback onExit;
 
   const InitErrorApp({
+    this.navigatorKey,
     this.clearDataTip,
     super.key,
     required this.error,
@@ -37,6 +39,8 @@ class InitErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PrismApp(
+      navigatorKey: navigatorKey,
+      onNavigationNotification: isEmbedded ? (_) => false : null,
       debugShowCheckedModeBanner: false,
       title: appName,
       theme: _theme(Brightness.light),
@@ -47,12 +51,14 @@ class InitErrorApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: InitErrorScreen(
-        clearDataTip: clearDataTip,
-        error: error,
-        stack: stack,
-        onClearData: onClearData,
-        onExit: onExit,
+      home: EmbeddedRoot(
+        child: InitErrorScreen(
+          clearDataTip: clearDataTip,
+          error: error,
+          stack: stack,
+          onClearData: onClearData,
+          onExit: onExit,
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/pages/scan_overlay.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -193,6 +194,40 @@ void main() {
   }
 
   group('ScanPage lifecycle', () {
+    testWidgets('hidden embedded scanner stops even during startup', (
+      tester,
+    ) async {
+      final visible = ValueNotifier(true);
+      addTearDown(visible.dispose);
+      final ready = platform.startGate = Completer<void>();
+      await tester.pumpWidget(
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          builder: (_, active, child) => EmbeddedNavigation(
+            visible: active,
+            frame: (page) => page,
+            child: child!,
+          ),
+          child: const ProviderScope(child: TestApp(child: ScanPage())),
+        ),
+      );
+      await pumpFrames(tester);
+      expect(platform.startCalls, 1);
+      visible.value = false;
+      await tester.pump();
+      ready.complete();
+      await pumpFrames(tester);
+      expect(platform.stopCalls, 1);
+      await sendLifecycle(tester, AppLifecycleState.inactive);
+      await sendLifecycle(tester, AppLifecycleState.resumed);
+      await pumpFrames(tester);
+      expect(platform.startCalls, 1);
+      visible.value = true;
+      await pumpFrames(tester);
+      expect(platform.startCalls, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('disposing the page does not break the dispose contract', (
       tester,
     ) async {
