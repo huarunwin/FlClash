@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/enum/enum.dart' show PageLabel;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,14 +24,32 @@ typedef EmbeddedPalette = ({
   Color surfaceContainerHighest,
 });
 
+class EmbeddedTabs {
+  const EmbeddedTabs({
+    required this.selected,
+    required this.wide,
+    required this.onItems,
+    required this.onSelected,
+    required this.settingsBuilder,
+  });
+
+  final PageLabel selected;
+  final bool wide;
+  final ValueChanged<List<PageLabel>?> onItems;
+  final ValueChanged<PageLabel> onSelected;
+  final Widget Function(BuildContext context, Widget tools) settingsBuilder;
+}
+
 class EmbeddedNavigation extends InheritedWidget {
   const EmbeddedNavigation({
     super.key,
     required this.visible,
     required this.frame,
+    this.tabs,
     required super.child,
   });
 
+  final EmbeddedTabs? tabs;
   final bool visible;
   final Widget Function(Widget page) frame;
 
@@ -39,7 +58,9 @@ class EmbeddedNavigation extends InheritedWidget {
 
   @override
   bool updateShouldNotify(EmbeddedNavigation oldWidget) =>
-      oldWidget.visible != visible || oldWidget.frame != frame;
+      oldWidget.tabs != tabs ||
+      oldWidget.visible != visible ||
+      oldWidget.frame != frame;
 }
 
 class EmbeddedRoot extends StatelessWidget {

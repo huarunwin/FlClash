@@ -27,38 +27,7 @@ class HomePage extends ConsumerWidget {
     if (!hasViewSize) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
-    if (isEmbedded) {
-      ref.listen(currentPageLabelProvider, (_, page) {
-        if (page == PageLabel.dashboard) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!context.mounted || ref.read(currentPageLabelProvider) != page) {
-            return;
-          }
-          ref
-              .read(currentPageLabelProvider.notifier)
-              .toPage(PageLabel.dashboard);
-          final item = ref
-              .read(navigationItemsStateProvider)
-              .value
-              .firstWhere((item) => item.label == page);
-          unawaited(BaseNavigator.push(context, item.builder(context)));
-        });
-        WidgetsBinding.instance.scheduleFrame();
-      });
-      final dashboard = ref
-          .watch(navigationItemsStateProvider)
-          .value
-          .firstWhere((item) => item.label == PageLabel.dashboard);
-      return PageActivityScope(
-        isActive: TickerMode.valuesOf(context).enabled,
-        child: EmbeddedRoot(
-          child: KeyedSubtree(
-            key: const GlobalObjectKey(PageLabel.dashboard),
-            child: dashboard.builder(context),
-          ),
-        ),
-      );
-    }
+    if (isEmbedded) return const _EmbeddedHome();
     return HomeBackScopeContainer(
       child: AppSidebarContainer(
         child: _HomeShell(
@@ -78,6 +47,130 @@ class HomePage extends ConsumerWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmbeddedHome extends ConsumerStatefulWidget {
+  const _EmbeddedHome();
+
+  @override
+  ConsumerState<_EmbeddedHome> createState() => _EmbeddedHomeState();
+}
+
+class _EmbeddedHomeState extends ConsumerState<_EmbeddedHome> {
+  final _visited = <PageLabel>{};
+  EmbeddedTabs? _tabs;
+  List<PageLabel>? _published;
+  bool _syncing = false;
+
+  @override
+  void dispose() {
+    final notify = _tabs?.onItems;
+    if (notify != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => notify(null));
+    }
+    super.dispose();
+  }
+
+  void _setPage(PageLabel label) {
+    if (ref.read(currentPageLabelProvider) == label) return;
+    _syncing = true;
+    try {
+      ref.read(currentPageLabelProvider.notifier).toPage(label);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  void _navigate(PageLabel page) {
+    if (_syncing) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(currentPageLabelProvider) != page) return;
+      final tabs = _tabs;
+      if (tabs != null && (_published?.contains(page) ?? false)) {
+        tabs.onSelected(page);
+        return;
+      }
+      _setPage(tabs?.selected ?? PageLabel.dashboard);
+      if (page == PageLabel.dashboard) return;
+      final item = ref
+          .read(navigationItemsStateProvider)
+          .value
+          .where((item) => item.label == page && item.modes.isNotEmpty)
+          .firstOrNull;
+      if (item != null) {
+        unawaited(BaseNavigator.push(context, item.builder(context)));
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = _tabs = EmbeddedNavigation.maybeOf(context)?.tabs;
+    final mode = tabs?.wide == true
+        ? NavigationItemMode.desktop
+        : NavigationItemMode.mobile;
+    final items = ref.watch(navigationItemsStateProvider).value;
+    final pages = items
+        .where(
+          (item) => tabs == null
+              ? item.label == PageLabel.dashboard
+              : item.modes.contains(mode),
+        )
+        .toList();
+    final labels = pages.map((item) => item.label).toList();
+    final selected = shownPageLabelOf(
+      tabs?.selected ?? PageLabel.dashboard,
+      pages,
+    );
+    final initialized = ref.watch(initProvider);
+    ref.listen(currentPageLabelProvider, (_, page) => _navigate(page));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _tabs != tabs) return;
+      if (tabs == null) {
+        _published = null;
+      } else if (!listEquals(_published, labels) &&
+          (initialized || labels.contains(tabs.selected))) {
+        _published = labels;
+        tabs.onItems(labels);
+      }
+      _setPage(selected);
+    });
+    _visited.add(selected);
+    final active = TickerMode.valuesOf(context).enabled;
+    return EmbeddedRoot(
+      child: IndexedStack(
+        sizing: StackFit.expand,
+        index: labels.indexOf(selected),
+        children: [
+          for (final item in pages)
+            _page(item, active && selected == item.label),
+        ],
+      ),
+    );
+  }
+
+  Widget _page(NavigationItem item, bool active) {
+    final label = item.label;
+    return PageActivityScope(
+      key: ValueKey(label),
+      isActive: active,
+      child: TickerMode(
+        enabled: active,
+        child: ExcludeFocus(
+          excluding: !active,
+          child: !_visited.contains(label)
+              ? const SizedBox.shrink()
+              : PageFocusScope(
+                  child: KeyedSubtree(
+                    key: GlobalObjectKey(label),
+                    child: item.builder(context),
+                  ),
+                ),
         ),
       ),
     );

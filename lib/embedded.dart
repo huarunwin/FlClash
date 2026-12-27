@@ -21,7 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
 export 'common/embedding.dart'
-    show EmbeddedNavigation, EmbeddedPalette, EmbeddedRoot;
+    show EmbeddedNavigation, EmbeddedPalette, EmbeddedRoot, EmbeddedTabs;
+export 'enum/enum.dart' show PageLabel;
 
 String embeddedVersion(String pubspec) {
   final manifest = loadYaml(pubspec);

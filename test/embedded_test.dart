@@ -1,15 +1,19 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/embedded.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' show BannerLevel;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/mitm_fakes.dart';
 import 'helpers/test_app.dart';
 import 'helpers/test_profiles.dart';
 
@@ -73,7 +77,82 @@ void main() {
     },
   );
 
-  testWidgets('embedded phone keeps all dashboard actions visible', (
+  testWidgets('embedded tabs follow the host and reuse native tools', (
+    tester,
+  ) async {
+    final current = ValueNotifier(PageLabel.dashboard);
+    addTearDown(current.dispose);
+    List<PageLabel>? available;
+    final items = navigation.getItems(hasProxies: true, capturing: true);
+    final container = ProviderContainer(
+      overrides: [
+        noMitmCertificate,
+        profilesProvider.overrideWith(TestProfiles.new),
+        navigationItemsStateProvider.overrideWithValue(
+          NavigationItemsState(
+            value: [
+              for (final item in items)
+                if (item.label == PageLabel.tools)
+                  item
+                else
+                  item.copyWith(builder: (_) => Text(item.label.name)),
+            ],
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(420, 840);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: ValueListenableBuilder(
+          valueListenable: current,
+          builder: (_, page, child) => EmbeddedNavigation(
+            visible: true,
+            frame: (body) => body,
+            tabs: EmbeddedTabs(
+              selected: page,
+              wide: false,
+              onItems: (items) => available = items,
+              onSelected: (label) => current.value = label,
+              settingsBuilder: (_, tools) => SingleChildScrollView(
+                child: Column(children: [const Text('Host settings'), tools]),
+              ),
+            ),
+            child: child!,
+          ),
+          child: const TestApp(child: HomePage()),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(available, [
+      PageLabel.dashboard,
+      PageLabel.requests,
+      PageLabel.proxies,
+      PageLabel.profiles,
+      PageLabel.tools,
+    ]);
+    current.value = PageLabel.requests;
+    await tester.pump();
+    expect(find.text('requests'), findsOneWidget);
+    expect(container.read(currentPageLabelProvider), PageLabel.requests);
+    container.read(currentPageLabelProvider.notifier).toProfiles();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('profiles'), findsOneWidget);
+    current.value = PageLabel.tools;
+    await tester.pump();
+    expect(find.text('Host settings'), findsOneWidget);
+    expect(find.text('Backup and restore'), findsOneWidget);
+    expect(find.text(PageLabel.profiles.label), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(available, isNull);
+  });
+
+  testWidgets('dashboard shortcuts follow the embedded navigation mode', (
     tester,
   ) async {
     final container = ProviderContainer(
@@ -87,20 +166,42 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     container.read(viewSizeProvider.notifier).value = size;
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(
-          child: DashboardView(platform: SupportPlatform.Android),
+    Future<void> showDashboard({required bool proxyFirst}) async {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: EmbeddedNavigation(
+            visible: true,
+            frame: (page) => page,
+            tabs: proxyFirst
+                ? EmbeddedTabs(
+                    selected: PageLabel.dashboard,
+                    wide: false,
+                    onItems: (_) {},
+                    onSelected: (_) {},
+                    settingsBuilder: (_, tools) => tools,
+                  )
+                : null,
+            child: const TestApp(
+              child: DashboardView(platform: SupportPlatform.Android),
+            ),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await showDashboard(proxyFirst: false);
+    expect(find.byTooltip('Edit'), findsOneWidget);
     for (final label in [PageLabel.profiles, PageLabel.tools]) {
       await tester.tap(find.byTooltip(label.label));
       await tester.pump();
       expect(container.read(currentPageLabelProvider), label);
     }
+    await showDashboard(proxyFirst: true);
+    expect(find.byTooltip(PageLabel.profiles.label), findsNothing);
+    expect(find.byTooltip(PageLabel.tools.label), findsNothing);
+    expect(find.byTooltip('Edit'), findsOneWidget);
     await tester.tap(find.byTooltip('Edit'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

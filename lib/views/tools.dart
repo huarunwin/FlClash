@@ -93,6 +93,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
+    final tabs = isEmbedded && ModalRoute.isFirstOf(context) == true
+        ? EmbeddedNavigation.maybeOf(context)?.tabs
+        : null;
+    final primary = tabs?.wide == true
+        ? NavigationItemMode.desktop
+        : NavigationItemMode.mobile;
     final navigation = isEmbedded
         ? ref
               .watch(navigationItemsStateProvider)
@@ -101,7 +107,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 (item) =>
                     item.label != PageLabel.dashboard &&
                     item.label != PageLabel.tools &&
-                    item.modes.isNotEmpty,
+                    item.modes.isNotEmpty &&
+                    (tabs == null || !item.modes.contains(primary)),
               )
         : ref.watch(moreToolsSelectorStateProvider).navigationItems;
     final items = [
@@ -112,6 +119,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       _getSettingList(),
       if (!isEmbedded || developerMode) _getOtherList(developerMode),
     ];
+    if (tabs != null) {
+      return tabs.settingsBuilder(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ref.watch(loadingProvider(LoadingTag.mitm)))
+              const LinearProgressIndicator(),
+            ...items,
+          ],
+        ),
+      );
+    }
     return Scaffold(
       title: context.appLocalizations.tools,
       isLoading: ref.watch(loadingProvider(LoadingTag.mitm)),

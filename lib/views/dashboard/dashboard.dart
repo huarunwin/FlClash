@@ -92,6 +92,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final editing = _editing != null;
     final gap = cardSpacingOf(context, ref.watch(viewModeProvider));
     final appLocalizations = context.appLocalizations;
+    final showShortcuts =
+        isEmbedded && EmbeddedNavigation.maybeOf(context)?.tabs == null;
     final editAction = IconButtonData(
       glyph: AppGlyphs.edit,
       tooltip: appLocalizations.edit,
@@ -108,9 +110,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               onPressed: () => _edit(null),
             )
           : null,
-      iconActions: [if (!isEmbedded && !editing) editAction],
+      iconActions: [if (!showShortcuts && !editing) editAction],
       selectionActions: [
-        if (isEmbedded && !editing) ...[
+        if (showShortcuts && !editing) ...[
           for (final label in [PageLabel.profiles, PageLabel.tools])
             IconButtonData(
               glyph: label == PageLabel.profiles
