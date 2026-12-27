@@ -526,7 +526,7 @@ class _ReadyHero extends StatelessWidget {
           glyphColor: colorScheme.onSuccessFill,
           chips: [
             LiveStatusHeroChip(
-              installedVersionName(globalState.packageInfo.version),
+              installedVersionName(globalState.packageInfo.flClashVersion),
               color: colorScheme.onSurfaceVariant,
             ),
             GlyphIcon(

@@ -4,7 +4,7 @@ import com.google.gson.JsonElement
 
 const val SESSION_REOPEN_DELAY_MILLIS = 1_000L
 
-internal fun CoreClient.engineRunning(): Boolean {
+fun CoreClient.engineRunning(): Boolean {
     val opened = snapshot("engine.state", emptyMap())
     return opened?.getAsJsonObject("snapshot")?.get("state")?.asString == "running"
 }

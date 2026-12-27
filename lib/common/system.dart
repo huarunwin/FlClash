@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -157,6 +158,10 @@ class System {
   }
 
   Future<void> exit() async {
+    if (embeddedHost case final host?) {
+      host.onExit();
+      return;
+    }
     if (system.isAndroid) {
       await SystemNavigator.pop();
     }

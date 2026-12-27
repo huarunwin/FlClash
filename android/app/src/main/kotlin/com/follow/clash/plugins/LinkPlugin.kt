@@ -3,6 +3,7 @@ package com.follow.clash.plugins
 import android.content.Intent
 import android.os.Bundle
 import com.follow.clash.common.Components
+import com.follow.clash.common.GlobalState
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -87,6 +88,11 @@ class LinkPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware
     private fun receive(intent: Intent?): Boolean {
         if (intent?.action != Intent.ACTION_VIEW ||
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        ) {
+            return false
+        }
+        if (GlobalState.embedded && (intent.data?.host != "install-config" ||
+                intent.data?.scheme !in setOf("clash", "clashmeta", "flclash"))
         ) {
             return false
         }

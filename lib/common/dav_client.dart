@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io' as io;
 
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 
 import 'constant.dart';
+import 'embedding.dart';
 import 'file.dart';
 import 'print.dart';
 import 'webdav.dart';
@@ -18,6 +21,13 @@ class DAVClient {
         uri: dav.uri,
         user: dav.user,
         password: dav.password,
+        sameOriginRedirectsOnly: isEmbedded,
+        dio: isEmbedded
+            ? (Dio()
+                ..httpClientAdapter = IOHttpClientAdapter(
+                  createHttpClient: embeddedHost!.createClient,
+                ))
+            : null,
       ),
       fileName = dav.fileName;
 

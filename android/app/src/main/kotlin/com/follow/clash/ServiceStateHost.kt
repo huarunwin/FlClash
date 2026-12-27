@@ -103,7 +103,7 @@ internal object AndroidServiceStateHost : ServiceStateHost {
         get() = ServiceController.runner
 
     override val homeDirPath: String
-        get() = GlobalState.application.filesDir.path
+        get() = GlobalState.homeDirectory.path
 
     override val sdkInt: Int
         get() = android.os.Build.VERSION.SDK_INT

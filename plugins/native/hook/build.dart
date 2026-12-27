@@ -6,6 +6,11 @@ import 'package:setup_hooks/setup_hooks.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
+    if (input.userDefines['android_only'] == true &&
+        (!input.config.buildCodeAssets ||
+            input.config.code.targetOS != OS.android)) {
+      return;
+    }
     if (input.userDefines['build_assets'] == false) {
       stdout.writeln('Skipping the Rust build: user-define build_assets=false');
       return;

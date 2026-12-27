@@ -3,6 +3,7 @@ import 'package:setup_hooks/setup_hooks.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
+    if (input.userDefines['embedded'] == true) return;
     await const CoreBuilder().run(input: input, output: output);
   });
 }

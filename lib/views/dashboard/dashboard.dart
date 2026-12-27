@@ -102,6 +102,16 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             )
           : null,
       iconActions: [
+        if (isEmbedded && !editing)
+          for (final label in [PageLabel.profiles, PageLabel.tools])
+            IconButtonData(
+              glyph: label == PageLabel.profiles
+                  ? AppGlyphs.profiles
+                  : AppGlyphs.tools,
+              tooltip: label.label,
+              onPressed: () =>
+                  ref.read(currentPageLabelProvider.notifier).toPage(label),
+            ),
         if (!editing)
           IconButtonData(
             glyph: AppGlyphs.edit,

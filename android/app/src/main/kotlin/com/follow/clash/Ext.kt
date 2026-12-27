@@ -30,7 +30,7 @@ private val Application.flutterPreferences
 
 val Application.storedState: StoredState
     get() = try {
-        storedStateFrom(flutterPreferences.getString("flutter.sharedState", null))
+        storedStateFrom(flutterPreferences.getString("${GlobalState.preferencePrefix}sharedState", null))
     } catch (_: Exception) {
         StoredState()
     }
@@ -63,8 +63,8 @@ data class PlatformSecrets(val secret: String, val hostCredential: String)
 
 val Application.platformSecrets: PlatformSecrets
     get() = platformSecretsFrom(
-        runCatching { flutterPreferences.getString("flutter.config", null) }.getOrNull(),
-        runCatching { flutterPreferences.getString("flutter.host_credential", null) }.getOrNull(),
+        runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}config", null) }.getOrNull(),
+        runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}host_credential", null) }.getOrNull(),
     )
 
 internal fun platformSecretsFrom(config: String?, credential: String?) = PlatformSecrets(
@@ -94,7 +94,7 @@ internal fun replayOf(start: StoredState, secrets: PlatformSecrets): JsonObject 
 }
 
 val Application.usageRecording: Boolean
-    get() = usageRecordingFrom(runCatching { flutterPreferences.getString("flutter.config", null) }.getOrNull())
+    get() = usageRecordingFrom(runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}config", null) }.getOrNull())
 
 internal fun usageRecordingFrom(config: String?): Boolean = runCatching {
     JsonParser.parseString(config).asJsonObject.getAsJsonObject("appSettingProps")?.get("trafficStatistics")?.asBoolean

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/future.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/string.dart';
@@ -39,24 +40,26 @@ class Preferences {
     return _instance!;
   }
 
+  String _key(String name) => isEmbedded ? 'flclash.$name' : name;
+
   Future<int> getVersion() async {
     final preferences = await _store.value;
-    return preferences?.getInt('version') ?? 0;
+    return preferences?.getInt(_key('version')) ?? 0;
   }
 
   Future<void> setVersion(int version) async {
     final preferences = await _store.value;
-    await preferences?.setInt('version', version);
+    await preferences?.setInt(_key('version'), version);
   }
 
   Future<int> getUpgradeVersion() async {
     final preferences = await _store.value;
-    return preferences?.getInt('upgradeVersion') ?? 0;
+    return preferences?.getInt(_key('upgradeVersion')) ?? 0;
   }
 
   Future<void> setUpgradeVersion(int version) async {
     final preferences = await _store.value;
-    await preferences?.setInt('upgradeVersion', version);
+    await preferences?.setInt(_key('upgradeVersion'), version);
   }
 
   /// Keeps the `setupParams` an older app saved: until the Core has saved an
@@ -66,9 +69,8 @@ class Preferences {
     if (preferences == null) return;
     final state = shareState.toJson();
     try {
-      if (json.decode(preferences.getString(sharedStateKey) ?? '{}') case {
-        'setupParams': final Object params,
-      }) {
+      if (json.decode(preferences.getString(_key(sharedStateKey)) ?? '{}')
+          case {'setupParams': final Object params}) {
         state['setupParams'] = params;
       }
     } on FormatException catch (e) {
@@ -77,26 +79,26 @@ class Preferences {
         logLevel: LogLevel.warning,
       );
     }
-    await preferences.setString(sharedStateKey, json.encode(state));
+    await preferences.setString(_key(sharedStateKey), json.encode(state));
   }
 
   /// Stored apart from the config, so a backup never carries it and a
   /// restored install makes its own.
   Future<String> getHostCredential() async {
     final preferences = await _store.value;
-    final stored = preferences?.getString(hostCredentialKey);
+    final stored = preferences?.getString(_key(hostCredentialKey));
     if (stored != null && stored.isNotEmpty) {
       return stored;
     }
     final created = '${generateRandomSecret(16)}:${generateRandomSecret(32)}';
-    await preferences?.setString(hostCredentialKey, created);
+    await preferences?.setString(_key(hostCredentialKey), created);
     return created;
   }
 
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;
-      final configString = preferences?.getString(configKey);
+      final configString = preferences?.getString(_key(configKey));
       if (configString == null) return null;
       final Map<String, Object?>? configMap = json.decode(configString);
       return configMap;
@@ -112,7 +114,7 @@ class Preferences {
   Future<Map<String, Object?>?> getClashConfigMap() async {
     try {
       final preferences = await _store.value;
-      final clashConfigString = preferences?.getString(clashConfigKey);
+      final clashConfigString = preferences?.getString(_key(clashConfigKey));
       if (clashConfigString == null) return null;
       return json.decode(clashConfigString);
     } catch (e) {
@@ -127,7 +129,7 @@ class Preferences {
   Future<void> clearClashConfig() async {
     try {
       final preferences = await _store.value;
-      await preferences?.remove(clashConfigKey);
+      await preferences?.remove(_key(clashConfigKey));
       return;
     } catch (e) {
       commonPrint.log(
@@ -140,13 +142,14 @@ class Preferences {
 
   Future<bool> saveConfig(Config config) async {
     final preferences = await _store.value;
-    return preferences?.setString(configKey, json.encode(config)) ?? false;
+    return preferences?.setString(_key(configKey), json.encode(config)) ??
+        false;
   }
 
   Future<SystemDnsRecord?> getSystemDnsRecord() async {
     try {
       final sharedPreferencesIns = await _store.value;
-      final raw = sharedPreferencesIns?.getString(systemDnsRecordKey);
+      final raw = sharedPreferencesIns?.getString(_key(systemDnsRecordKey));
       if (raw == null) {
         return null;
       }
@@ -162,13 +165,13 @@ class Preferences {
 
   Future<void> clearSystemDnsRecord() async {
     final sharedPreferencesIns = await _store.value;
-    await sharedPreferencesIns?.remove(systemDnsRecordKey);
+    await sharedPreferencesIns?.remove(_key(systemDnsRecordKey));
   }
 
   Future<BootRecord?> getBootRecord() async {
     try {
       final sharedPreferencesIns = await _store.value;
-      final raw = sharedPreferencesIns?.getString(bootRecordKey);
+      final raw = sharedPreferencesIns?.getString(_key(bootRecordKey));
       if (raw == null) {
         return null;
       }
@@ -184,12 +187,24 @@ class Preferences {
 
   Future<void> saveBootRecord(BootRecord record) async {
     final sharedPreferencesIns = await _store.value;
-    await sharedPreferencesIns?.setString(bootRecordKey, json.encode(record));
+    await sharedPreferencesIns?.setString(
+      _key(bootRecordKey),
+      json.encode(record),
+    );
   }
 
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await _store.value;
-    await sharedPreferencesIns?.clear();
+    if (sharedPreferencesIns == null) return;
+    if (!isEmbedded) {
+      await sharedPreferencesIns.clear();
+      return;
+    }
+    for (final key in sharedPreferencesIns.getKeys().where(
+      (key) => key.startsWith('flclash.'),
+    )) {
+      await sharedPreferencesIns.remove(key);
+    }
   }
 }
 

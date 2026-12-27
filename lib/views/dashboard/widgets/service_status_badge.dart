@@ -142,7 +142,7 @@ class ServiceBadge extends StatelessWidget {
         dimension: size,
         child: Center(
           child: SvgPicture.asset(
-            'assets/images/services/${target.icon}.svg',
+            embeddedAsset('assets/images/services/${target.icon}.svg'),
             width: size * _glyphShare,
             height: size * _glyphShare,
             excludeFromSemantics: true,

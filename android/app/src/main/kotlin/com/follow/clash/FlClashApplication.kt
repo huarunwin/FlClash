@@ -4,10 +4,12 @@ import android.app.Application
 import android.content.Context
 import com.follow.clash.common.GlobalState
 
-class FlClashApplication : Application() {
+open class FlClashApplication : Application() {
+    protected open val embedded = false
+
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
-        GlobalState.init(this)
+        GlobalState.init(this, embedded)
     }
 
     override fun onCreate() {

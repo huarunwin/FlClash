@@ -151,35 +151,38 @@ class AboutView extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 8),
-          generateSection(
-            title: appLocalizations.update,
-            items: [
-              ConfigToggleItem(
-                leading: buildLeading(AppGlyphs.autoCheckUpdate),
-                minHeight: badgeRowHeight,
-                title: (l) => l.autoCheckUpdate,
-                selector: appSettingProvider.select(
-                  (state) => state.autoCheckUpdate,
+          if (!isEmbedded)
+            generateSection(
+              title: appLocalizations.update,
+              items: [
+                ConfigToggleItem(
+                  leading: buildLeading(AppGlyphs.autoCheckUpdate),
+                  minHeight: badgeRowHeight,
+                  title: (l) => l.autoCheckUpdate,
+                  selector: appSettingProvider.select(
+                    (state) => state.autoCheckUpdate,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update(
+                        (state) => state.copyWith(autoCheckUpdate: value),
+                      ),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(autoCheckUpdate: value)),
-              ),
-              ConfigOptionsItem<UpdateChannel>(
-                leading: buildLeading(AppGlyphs.updateChannel),
-                minHeight: badgeRowHeight,
-                title: (l) => l.updateChannel,
-                options: UpdateChannel.values,
-                textBuilder: (channel) => channel.label,
-                selector: appSettingProvider.select(
-                  (state) => state.updateChannel,
+                ConfigOptionsItem<UpdateChannel>(
+                  leading: buildLeading(AppGlyphs.updateChannel),
+                  minHeight: badgeRowHeight,
+                  title: (l) => l.updateChannel,
+                  options: UpdateChannel.values,
+                  textBuilder: (channel) => channel.label,
+                  selector: appSettingProvider.select(
+                    (state) => state.updateChannel,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(appSettingProvider.notifier)
+                      .update((state) => state.copyWith(updateChannel: value)),
                 ),
-                onChanged: (ref, value) => ref
-                    .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(updateChannel: value)),
-              ),
-            ],
-          ),
+              ],
+            ),
           _buildMoreSection(context, buildLeading),
           generateSection(
             title: appLocalizations.otherContributors,
@@ -192,7 +195,7 @@ class AboutView extends ConsumerWidget {
                     foregroundDecoration: BoxDecoration(
                       shape: BoxShape.circle,
                       image: DecorationImage(
-                        image: AssetImage(contributor.avatar),
+                        image: AssetImage(embeddedAsset(contributor.avatar)),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -242,7 +245,7 @@ class _AboutHero extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(_logoInset),
                 child: Image.asset(
-                  'assets/images/icon.png',
+                  embeddedAsset('assets/images/icon.png'),
                   width: _logoSize - _logoInset * 2,
                   height: _logoSize - _logoInset * 2,
                 ),
@@ -261,7 +264,9 @@ class _AboutHero extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: [
               _Pill(
-                label: installedVersionLabel(globalState.packageInfo.version),
+                label: installedVersionLabel(
+                  globalState.packageInfo.flClashVersion,
+                ),
                 color: colorScheme.primary,
                 foregroundColor: colorScheme.onPrimary,
               ),
@@ -284,12 +289,13 @@ class _AboutHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          TonalButton(
-            size: TonalButtonSize.bar,
-            glyph: AppGlyphs.sync,
-            label: appLocalizations.checkUpdate,
-            onPressed: onCheckUpdate,
-          ),
+          if (!isEmbedded)
+            TonalButton(
+              size: TonalButtonSize.bar,
+              glyph: AppGlyphs.sync,
+              label: appLocalizations.checkUpdate,
+              onPressed: onCheckUpdate,
+            ),
         ],
       ),
     );

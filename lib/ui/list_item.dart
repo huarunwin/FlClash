@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/embedding.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/icons/icons.dart';
@@ -288,7 +289,9 @@ class ListItem<T> extends StatelessWidget {
 
   Future<void> _editInput(BuildContext context, _InputAction input) async {
     final value = await showFloatingDialog<String>(
-      context: Navigator.of(context, rootNavigator: true).context,
+      context: isEmbedded
+          ? rootNavigatorKey.currentContext ?? context
+          : Navigator.of(context, rootNavigator: true).context,
       child: InputDialog(
         title: input.title,
         value: input.value,

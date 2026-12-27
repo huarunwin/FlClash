@@ -27,6 +27,36 @@ class HomePage extends ConsumerWidget {
     if (!hasViewSize) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
+    if (isEmbedded) {
+      ref.listen(currentPageLabelProvider, (_, page) {
+        if (page == PageLabel.dashboard) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted || ref.read(currentPageLabelProvider) != page) {
+            return;
+          }
+          ref
+              .read(currentPageLabelProvider.notifier)
+              .toPage(PageLabel.dashboard);
+          final item = ref
+              .read(navigationItemsStateProvider)
+              .value
+              .firstWhere((item) => item.label == page);
+          unawaited(BaseNavigator.push(context, item.builder(context)));
+        });
+        WidgetsBinding.instance.scheduleFrame();
+      });
+      final dashboard = ref
+          .watch(navigationItemsStateProvider)
+          .value
+          .firstWhere((item) => item.label == PageLabel.dashboard);
+      return PageActivityScope(
+        isActive: TickerMode.valuesOf(context).enabled,
+        child: KeyedSubtree(
+          key: const GlobalObjectKey(PageLabel.dashboard),
+          child: dashboard.builder(context),
+        ),
+      );
+    }
     return HomeBackScopeContainer(
       child: AppSidebarContainer(
         child: _HomeShell(

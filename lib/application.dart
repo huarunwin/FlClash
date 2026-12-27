@@ -68,11 +68,23 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void initState() {
     super.initState();
-    SystemNavigator.setFrameworkHandlesBack(true);
+    if (!isEmbedded) SystemNavigator.setFrameworkHandlesBack(true);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
+      if (!mounted) return;
       if (globalState.navigatorKey.currentContext != null) {
-        await bootstrap.attach();
+        try {
+          await bootstrap.attach();
+        } catch (_) {
+          if (!isEmbedded) rethrow;
+          embeddedHost!.onExit();
+          return;
+        }
+        if (!mounted || !globalState.isAttach) return;
       } else {
+        if (isEmbedded) {
+          embeddedHost!.onExit();
+          return;
+        }
         exit(0);
       }
       _autoUpdateProfilesTask();
@@ -154,7 +166,7 @@ class ApplicationState extends ConsumerState<Application> {
         final prismApp = PrismApp(
           debugShowCheckedModeBanner: false,
           navigatorKey: globalState.navigatorKey,
-          onNavigationNotification: (_) => true,
+          onNavigationNotification: (_) => !isEmbedded,
           localizationsDelegates: const [
             appLocalizationsDelegate,
             AppUiLocalizations.delegate,

@@ -14,6 +14,15 @@ object GlobalState : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatch
     private const val ANY_PID = 0
     private const val EVERY_EXIT_RECORD = 0
 
+    var embedded = false
+        private set
+
+    val homeDirectory: java.io.File
+        get() = if (embedded) application.filesDir.resolve("flclash").apply { mkdirs() } else application.filesDir
+
+    val preferencePrefix: String
+        get() = if (embedded) "flutter.flclash." else "flutter."
+
     val packageName: String
         get() = application.packageName
 
@@ -26,7 +35,8 @@ object GlobalState : CoroutineScope by CoroutineScope(SupervisorJob() + Dispatch
     @Volatile
     private var appInstance: Application? = null
 
-    fun init(application: Application) {
+    fun init(application: Application, embedded: Boolean = false) {
+        this.embedded = embedded
         appInstance = application
     }
 

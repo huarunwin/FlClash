@@ -93,9 +93,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     final developerMode = ref.watch(
       appSettingProvider.select((state) => state.developerMode),
     );
-    final navigation = ref
-        .watch(moreToolsSelectorStateProvider)
-        .navigationItems;
+    final navigation = isEmbedded
+        ? ref
+              .watch(navigationItemsStateProvider)
+              .value
+              .where(
+                (item) =>
+                    item.label != PageLabel.dashboard &&
+                    item.label != PageLabel.tools &&
+                    item.modes.isNotEmpty,
+              )
+        : ref.watch(moreToolsSelectorStateProvider).navigationItems;
     final items = [
       if (navigation.isNotEmpty)
         generateSection(items: navigation.map(_buildNavigationMenuItem)),

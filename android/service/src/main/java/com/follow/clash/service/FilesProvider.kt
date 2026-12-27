@@ -6,6 +6,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import com.follow.clash.common.GlobalState
 import com.follow.clash.common.R as CommonR
 import java.io.File
 import java.io.FileNotFoundException
@@ -95,8 +96,7 @@ class FilesProvider : DocumentsProvider() {
     }
 
     private fun filesRoot(): File =
-        context?.filesDir?.canonicalFile
-            ?: throw FileNotFoundException("App files directory is unavailable")
+        GlobalState.homeDirectory.canonicalFile
 
     private fun resolveFile(documentId: String, root: File = filesRoot()): File {
         val file = try {
@@ -149,6 +149,7 @@ internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
             (name == "ca.key" || name == "ca.crt" || name.startsWith(".ca.key.") || name.startsWith(".ca.crt."))
     }
     return firstSegment.startsWith("database.sqlite") ||
+        firstSegment.startsWith("usage.sqlite") ||
         firstSegment == "shared_preferences.json" ||
         firstSegment == "FlClash.lock"
 }

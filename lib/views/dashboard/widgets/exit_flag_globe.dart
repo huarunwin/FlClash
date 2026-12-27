@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:fl_clash/common/embedding.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
@@ -77,7 +78,7 @@ class FlagGlobe {
     final images = <ui.Image>[];
     try {
       final program = await ui.FragmentProgram.fromAsset(
-        'shaders/flag_globe.frag',
+        embeddedAsset('shaders/flag_globe.frag'),
       );
       for (final code in [from, to]) {
         images.add(await _texture(bundle, code, pixels));

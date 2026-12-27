@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/datetime.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/future.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/snowflake.dart';
@@ -46,10 +47,16 @@ class AppPath {
   }
 
   void _bind() {
-    _dataDir = ResolveOnce(supportDirectory);
+    Future<Directory> scoped(Future<Directory> Function() resolve) async {
+      final directory = await resolve();
+      if (!isEmbedded) return directory;
+      return Directory(join(directory.path, 'flclash')).create(recursive: true);
+    }
+
+    _dataDir = ResolveOnce(() => scoped(supportDirectory));
     _downloadDir = ResolveOnce(downloadDirectory);
-    _tempDir = ResolveOnce(temporaryDirectory);
-    cacheDirectory().then(cacheDir.complete);
+    _tempDir = ResolveOnce(() => scoped(temporaryDirectory));
+    scoped(cacheDirectory).then(cacheDir.complete);
   }
 
   factory AppPath() {

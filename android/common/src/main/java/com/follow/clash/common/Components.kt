@@ -5,8 +5,12 @@ import android.content.ComponentName
 object Components {
     const val PACKAGE_NAME = "com.follow.clash"
 
-    val mainActivity =
-        ComponentName(GlobalState.packageName, "${PACKAGE_NAME}.MainActivity")
+    val mainActivity: ComponentName
+        get() = if (GlobalState.embedded) {
+            checkNotNull(GlobalState.application.packageManager.getLaunchIntentForPackage(GlobalState.packageName)?.component)
+        } else {
+            ComponentName(GlobalState.packageName, "${PACKAGE_NAME}.MainActivity")
+        }
 
     val quickActionActivity =
         ComponentName(GlobalState.packageName, "${PACKAGE_NAME}.QuickActionActivity")

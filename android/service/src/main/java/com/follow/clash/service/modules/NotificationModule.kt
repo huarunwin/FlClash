@@ -83,7 +83,9 @@ internal class NotificationModule(
         service.getSystemService<PowerManager>()?.isInteractive ?: true
 
     private val notificationBuilder: NotificationCompat.Builder by lazy {
-        val intent = Intent().setComponent(Components.mainActivity)
+        val intent = Intent().setComponent(Components.mainActivity).apply {
+            if (GlobalState.embedded) action = "${GlobalState.packageName}.OPEN_PROXY"
+        }
 
         NotificationCompat.Builder(
             service,

@@ -18,7 +18,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
-import com.follow.clash.R
+import com.follow.clash.common.R
 import com.follow.clash.common.Components
 import com.follow.clash.common.QuickAction
 import com.follow.clash.common.quickIntent

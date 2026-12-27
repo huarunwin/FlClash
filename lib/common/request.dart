@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/headers.dart';
 import 'package:fl_clash/common/print.dart';
@@ -46,7 +47,7 @@ class Request {
     dio.httpClientAdapter = _OverridesAwareAdapter(_verifyingClient);
     _clashDio = Dio();
     _clashDio.httpClientAdapter = _OverridesAwareAdapter(() {
-      final client = HttpClient();
+      final client = embeddedHost?.createClient?.call() ?? HttpClient();
       client.findProxy = (Uri uri) {
         if (_userAgent case final userAgent?) {
           client.userAgent = userAgent();

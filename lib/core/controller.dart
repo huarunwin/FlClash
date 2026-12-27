@@ -45,7 +45,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
         if (isExists) {
           continue;
         }
-        final asset = 'assets/data/$geoFileName';
+        final asset = embeddedAsset('assets/data/$geoFileName');
         // rootBundle inflates the asset on the platform thread, which Android
         // shares with the UI: the files stall frames for over 100 ms.
         if (app case final app?) {

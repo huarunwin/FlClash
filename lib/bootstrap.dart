@@ -35,10 +35,9 @@ class Bootstrap {
   Object? _resetMixedPort;
 
   Future<ProviderContainer> init(int version) async {
-    globalState.appEnv = const String.fromEnvironment(
-      'APP_ENV',
-      defaultValue: 'pre',
-    );
+    globalState.appEnv = isEmbedded
+        ? 'stable'
+        : const String.fromEnvironment('APP_ENV', defaultValue: 'pre');
     windowPort = window;
     trayPort = appTray;
     navigationPort = navigation;
@@ -152,15 +151,17 @@ class Bootstrap {
       return;
     }
     await _initApp();
-    globalState.isAttach = true;
+    globalState.isAttach = !isEmbedded || _container.read(initProvider);
   }
 
   ProviderContainer get _container => globalState.container;
 
   Future<void> _initApp() async {
     unawaited(_container.read(systemActionProvider.notifier).updateTray());
-    unawaited(_container.read(updateActionProvider.notifier).settle());
-    unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
+    if (!isEmbedded) {
+      unawaited(_container.read(updateActionProvider.notifier).settle());
+      unawaited(_container.read(updateActionProvider.notifier).checkUpdate());
+    }
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );
@@ -229,6 +230,7 @@ class Bootstrap {
 
   Future<void> _handleFailedPreference() async {
     if (await preferences.isInit) return;
+    if (isEmbedded) throw StateError('Preferences unavailable');
     final res = await dialogs.showMessage(
       title: currentAppLocalizations.tip,
       message: TextSpan(text: currentAppLocalizations.cacheCorrupt),
@@ -259,7 +261,11 @@ class Bootstrap {
     final isDisclaimerAccepted =
         _isDisclaimerAcceptedByEnvironment || await requestDisclaimerConsent();
     if (!isDisclaimerAccepted) {
-      await _container.read(systemActionProvider.notifier).handleExit();
+      if (embeddedHost case final host?) {
+        host.onDecline();
+      } else {
+        await _container.read(systemActionProvider.notifier).handleExit();
+      }
       return false;
     }
     _container

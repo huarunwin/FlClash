@@ -270,6 +270,7 @@ val cargoCore =
     }
 
 androidComponents {
+    if (rootProject.extra.has("flClashPrebuiltCore")) return@androidComponents
     onVariants { variant ->
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoCore, CargoBuild::outputDirectory)
     }
