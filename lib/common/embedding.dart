@@ -74,7 +74,9 @@ class EmbeddedRoot extends StatelessWidget {
 }
 
 class EmbeddedHost extends ChangeNotifier {
-  EmbeddedHost({required this.onExit});
+  EmbeddedHost({required this.onExit, this.onWindowReady});
+
+  final ValueChanged<bool>? onWindowReady;
 
   static const _key = '$embeddedNamespace.followHostTheme';
   final VoidCallback onExit;

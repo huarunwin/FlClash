@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -55,7 +56,7 @@ final class HelperClient {
   }) : _dio =
            dio ??
            _createDio(
-             baseUrl == null && Platform.isLinux ? helperSocketPath : null,
+             baseUrl == null && Platform.isLinux ? activeHelperSocket : null,
            ),
        _baseUrl = baseUrl == null ? _defaultBaseUrl : (() => baseUrl),
        _expectedHelperPath = expectedHelperPath ?? _defaultHelperPath,
@@ -111,7 +112,7 @@ final class HelperClient {
 
   static String _defaultBaseUrl() {
     return Platform.isLinux
-        ? 'http://$appHelperService'
+        ? 'http://$activeHelperName'
         : 'http://$localhost:${_readHelperPort()}';
   }
 
@@ -121,10 +122,10 @@ final class HelperClient {
       return helperPort;
     }
     return native.readLocalMachineDword(
-          key: helperPortKey,
+          key: activeHelperPortKey,
           value: helperPortValue,
         ) ??
-        helperPort;
+        (isEmbedded ? 0 : helperPort);
   }
 
   static Future<String> _readBundledCoreSha256() async {
@@ -141,7 +142,7 @@ final class HelperClient {
     final context = _pathContext;
     return context.join(
       context.dirname(Platform.resolvedExecutable),
-      Platform.isWindows ? '$appHelperService.exe' : appHelperService,
+      Platform.isWindows ? '$activeHelperName.exe' : activeHelperName,
     );
   }
 

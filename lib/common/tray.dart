@@ -8,6 +8,7 @@ import 'app_localizations.dart';
 import 'l10n_labels.dart';
 import 'app_ports.dart';
 import 'constant.dart';
+import 'embedding.dart';
 import 'keyboard.dart';
 import 'print.dart';
 import 'provider_reader.dart';
@@ -77,7 +78,9 @@ class AppTray implements TrayPort {
       (false, false, false) => 2,
       (false, false, true) => 3,
     };
-    return '${_trayIconDir(monochrome)}/status_$status.$_trayIconSuffix';
+    return embeddedAsset(
+      '${_trayIconDir(monochrome)}/status_$status.$_trayIconSuffix',
+    );
   }
 
   @override
@@ -115,7 +118,7 @@ class AppTray implements TrayPort {
         toolTip: trayState.developerBuild
             ? '${appTitle(developerBuild: true)}\n'
                   '${currentAppLocalizations.developerNoSystemChanges}'
-            : appName,
+            : embeddedHost?.name ?? appName,
         menu: _buildMenu(trayState: trayState, read: read),
       ),
     );

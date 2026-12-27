@@ -13,7 +13,6 @@ lib/common/link_receiver.dart LinkReceiver.lanAddress
 lib/common/linux_elevation.dart LinuxElevation.askPassword
 lib/common/linux_elevation.dart LinuxElevation.run
 lib/common/linux_elevation.dart LinuxElevation.runWithInput
-lib/common/lock.dart SingleInstanceLock.release
 lib/common/lock.dart SingleInstanceLock.resolvePath
 lib/common/macos_update.dart MacosAppUpdate.checkWritable
 lib/common/macos_update.dart MacosAppUpdate.opener

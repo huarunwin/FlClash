@@ -39,8 +39,9 @@ class RustBuilder {
   Future<({String path, List<String> inputs})> build(
     Target target,
     String coreSha256,
-    String library,
-  ) async {
+    String library, {
+    bool embedded = false,
+  }) async {
     final triple = target.triple;
     final args = [
       'build',
@@ -54,6 +55,8 @@ class RustBuilder {
       'CORE_SHA256': coreSha256,
       'CORE_NAME': '$coreName${target.executableExtension}',
       'CORE_LIBRARY': library,
+      'HUARUNWIN_EMBEDDED': embedded ? '1' : '0',
+      if (embedded) 'RUSTUP_TOOLCHAIN': '1.100.0',
       ...trimmedPathEnvironment(
         checkoutDir: rootDir,
         toolchainDir: _helperPath,
@@ -106,13 +109,19 @@ class RustBuilder {
       ..addValue('environment', {..._rustEnvironment(), ...env})
       ..addValue('config', config.toFingerprintMap());
 
-    final cargoVersion = runCommand('cargo', [
-      '--version',
-    ], workingDirectory: _helperPath);
+    final cargoVersion = runCommand(
+      'cargo',
+      ['--version'],
+      workingDirectory: _helperPath,
+      environment: env,
+    );
     builder.addValue('cargo_version', (cargoVersion.stdout as String).trim());
-    final rustVersion = runCommand('rustc', [
-      '-Vv',
-    ], workingDirectory: _helperPath);
+    final rustVersion = runCommand(
+      'rustc',
+      ['-Vv'],
+      workingDirectory: _helperPath,
+      environment: env,
+    );
     builder.addValue('rustc_version', (rustVersion.stdout as String).trim());
 
     final inputs = collectFiles(

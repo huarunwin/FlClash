@@ -1,0 +1,5 @@
+HELPER_SERVICE_NAME=HuarunWinProxyHelper
+HELPER_PORT_KEY=SYSTEM\CurrentControlSet\Services\HuarunWinProxyHelper\Runtime
+HELPER_PORT_VALUE=Port
+HELPER_UNIT_PATH=/etc/systemd/system/huarunwin-proxy.service
+HELPER_SOCKET_PATH=/run/huarunwin-proxy/helper.sock

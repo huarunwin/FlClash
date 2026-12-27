@@ -21,6 +21,8 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+class EmbeddedDirectoryBusy implements Exception {}
+
 class Bootstrap {
   static Bootstrap? _instance;
 
@@ -80,6 +82,7 @@ class Bootstrap {
     if (!system.isDesktop || await singleInstanceLock.acquire()) {
       return;
     }
+    if (isEmbedded) throw EmbeddedDirectoryBusy();
     commonPrint.log('another instance owns the data directory, exiting');
     exit(0);
   }
@@ -170,10 +173,10 @@ class Bootstrap {
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );
-    if (!_container.read(appSettingProvider).silentLaunch) {
-      unawaited(window?.show());
-    } else {
+    if (_container.read(appSettingProvider).silentLaunch) {
       unawaited(window?.hide());
+    } else if (!isEmbedded) {
+      unawaited(window?.show());
     }
     await _handleFailedPreference();
     if (!isEmbedded && !await _handlerDisclaimer()) {

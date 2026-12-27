@@ -9,6 +9,7 @@ import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/pages/error.dart';
 import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/app_data.dart';
 import 'package:fl_clash/providers/http.dart';
@@ -20,6 +21,7 @@ import 'package:native/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
+export 'bootstrap.dart' show EmbeddedDirectoryBusy;
 export 'common/embedding.dart'
     show EmbeddedNavigation, EmbeddedPalette, EmbeddedRoot, EmbeddedTabs;
 export 'enum/enum.dart' show PageLabel;
@@ -36,6 +38,7 @@ String embeddedVersion(String pubspec) {
 class EmbeddedFlClash {
   EmbeddedFlClash({
     required this.onExit,
+    this.onWindowReady,
     required this.versionAsset,
     required this.onConnected,
     required this.caBundleAsset,
@@ -49,9 +52,18 @@ class EmbeddedFlClash {
   final String clearPreferencesTip;
 
   final VoidCallback onExit;
+  final ValueChanged<bool>? onWindowReady;
+
+  static Future<void> exitDesktop() async {
+    if (system.isDesktop && isEmbedded && globalState.isAttach) {
+      await globalState.container
+          .read(systemActionProvider.notifier)
+          .handleExit();
+    }
+  }
 
   static bool canResume(SharedPreferences prefs) =>
-      Platform.isAndroid && prefs.containsKey('$embeddedNamespace.$configKey');
+      prefs.containsKey('$embeddedNamespace.$configKey');
 
   final ValueChanged<bool> onConnected;
   static bool _nativeReady = false;
@@ -68,8 +80,8 @@ class EmbeddedFlClash {
   Future<Widget> initialize(EmbeddedPalette palette) async {
     _palette = palette;
     await _closing;
-    if (!Platform.isAndroid || embeddedHost != null) {
-      throw StateError('Expected one embedded Android session');
+    if ((!Platform.isAndroid && !system.isDesktop) || embeddedHost != null) {
+      throw StateError('Expected one supported embedded session');
     }
     _closing = null;
     try {
@@ -78,6 +90,9 @@ class EmbeddedFlClash {
         container: container,
         child: _ProxyNavigator(onFailure: failurePage),
       );
+    } on EmbeddedDirectoryBusy {
+      _exit();
+      rethrow;
     } catch (error, stack) {
       return failurePage(error, stack);
     }
@@ -110,6 +125,7 @@ class EmbeddedFlClash {
         },
       resetEmbeddedDatabase,
       resetEmbeddedUsageDatabase,
+      if (system.isDesktop) singleInstanceLock.release,
     ]) {
       try {
         await close();
@@ -148,6 +164,7 @@ class EmbeddedFlClash {
   Future<ProviderContainer> _open() async {
     late final EmbeddedHost host;
     host = EmbeddedHost(
+      onWindowReady: onWindowReady,
       onExit: () {
         if (_host == host) _exit();
       },

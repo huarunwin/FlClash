@@ -8,6 +8,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 
+import 'embedding.dart';
 import 'layout.dart';
 import 'system.dart';
 
@@ -34,6 +35,18 @@ const helperPortValue = 'Port';
 const helperSocketPath = '/run/flclash/helper.sock';
 const helperUnitName = 'flclash-helper.service';
 const helperUnitPath = '/etc/systemd/system/$helperUnitName';
+String get activeHelperName =>
+    isEmbedded ? 'HuarunWinProxyHelper' : appHelperService;
+String get activeHelperServiceKey => isEmbedded
+    ? 'SYSTEM\\CurrentControlSet\\Services\\$activeHelperName'
+    : helperServiceKey;
+String get activeHelperPortKey =>
+    isEmbedded ? '$activeHelperServiceKey\\Runtime' : helperPortKey;
+String get activeHelperSocket =>
+    isEmbedded ? '/run/huarunwin-proxy/helper.sock' : helperSocketPath;
+String get activeHelperUnit =>
+    isEmbedded ? '/etc/systemd/system/huarunwin-proxy.service' : helperUnitPath;
+
 const linuxUrlHandlerDesktopId = 'flclash-url-handler.desktop';
 const helperProtocolVersionHeader = 'x-flclash-helper-protocol';
 final helperProtocolVersion = Platform.isWindows ? '10' : '7';

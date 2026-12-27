@@ -26,9 +26,11 @@ Widget buildManagerStack({
   Stream<ProcessSignal>? terminateSignals,
   required Widget child,
 }) {
-  final platformApp = isDesktop
-      ? WindowHeaderContainer(child: child)
-      : VpnManager(child: child);
+  final platformApp = !isDesktop
+      ? VpnManager(child: child)
+      : isEmbedded
+      ? child
+      : WindowHeaderContainer(child: child);
   final state = AppStateManager(
     child: CoreManager(
       child: ConnectivityManager(

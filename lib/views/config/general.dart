@@ -288,7 +288,7 @@ class GeneralView extends ConsumerWidget {
         title: Text(appLocalizations.onDemand),
         widget: const OnDemandView(),
       ),
-      if (!isEmbedded)
+      if (!isEmbedded || system.isDesktop)
         _appSettingToggle(
           title: (l) => l.minimizeOnExit,
           select: (state) => state.minimizeOnExit,

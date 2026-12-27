@@ -73,14 +73,18 @@ class System {
   /// read, or one the SCM has marked for deletion, counts as none.
   bool get helperServiceInstalled {
     if (Platform.isLinux) {
-      return File(helperUnitPath).existsSync();
+      return File(activeHelperUnit).existsSync();
     }
     if (Platform.isWindows) {
       return windowsHelperRegistered(
-        dword: (value) =>
-            native.readLocalMachineDword(key: helperServiceKey, value: value),
-        string: (value) =>
-            native.readLocalMachineString(key: helperServiceKey, value: value),
+        dword: (value) => native.readLocalMachineDword(
+          key: activeHelperServiceKey,
+          value: value,
+        ),
+        string: (value) => native.readLocalMachineString(
+          key: activeHelperServiceKey,
+          value: value,
+        ),
         helperCopy: windowsHelperCopyPath(),
       );
     }
@@ -174,7 +178,7 @@ String? windowsHelperCopyPath() {
   final programFiles = native.programFilesDir();
   return programFiles == null
       ? null
-      : p.windows.join(programFiles, appHelperService, '$appHelperService.exe');
+      : p.windows.join(programFiles, activeHelperName, '$activeHelperName.exe');
 }
 
 class MacOS implements SystemDnsPort {

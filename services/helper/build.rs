@@ -9,8 +9,14 @@ fn main() {
     println!("cargo:rerun-if-env-changed=CORE_SHA256");
     println!("cargo:rerun-if-env-changed=CORE_NAME");
 
-    println!("cargo:rerun-if-changed=names.txt");
-    let names = std::fs::read_to_string("names.txt").expect("names.txt");
+    println!("cargo:rerun-if-env-changed=HUARUNWIN_EMBEDDED");
+    let path = if std::env::var("HUARUNWIN_EMBEDDED").as_deref() == Ok("1") {
+        "embedded-names.txt"
+    } else {
+        "names.txt"
+    };
+    println!("cargo:rerun-if-changed={path}");
+    let names = std::fs::read_to_string(path).expect("Helper service identity");
     for line in names.lines() {
         assert!(line.contains('='), "not NAME=value in names.txt: {line}");
         println!("cargo:rustc-env={line}");

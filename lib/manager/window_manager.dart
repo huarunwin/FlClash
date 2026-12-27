@@ -60,6 +60,10 @@ class _WindowContainerState extends ConsumerState<WindowManager>
       }
     }, fireImmediately: true);
     desktopWindow.addListener(this);
+    if (isEmbedded) {
+      unawaited(desktopWindow.setPreventClose(true));
+      embeddedHost?.onWindowReady?.call(true);
+    }
     _terminateSubscription = widget.terminateSignals?.listen(
       (_) => unawaited(onWindowShouldTerminate()),
     );
@@ -92,7 +96,12 @@ class _WindowContainerState extends ConsumerState<WindowManager>
 
   @override
   void onWindowClose() async {
-    await ref.read(systemActionProvider.notifier).handleClose();
+    final action = ref.read(systemActionProvider.notifier);
+    if (isEmbedded && ref.read(runTimeProvider) == null) {
+      await action.handleExit();
+    } else {
+      await action.handleClose();
+    }
     super.onWindowClose();
   }
 
@@ -209,6 +218,10 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   void dispose() {
     _invalidateWindowGeometryCapture();
     unawaited(_terminateSubscription?.cancel());
+    if (isEmbedded) {
+      embeddedHost?.onWindowReady?.call(false);
+      unawaited(desktopWindow.setPreventClose(false));
+    }
     desktopWindow.removeListener(this);
     super.dispose();
   }

@@ -80,7 +80,7 @@ class AppPath {
   }
 
   String get helperPath {
-    return join(executableDirPath, '$appHelperService$executableExtension');
+    return join(executableDirPath, '$activeHelperName$executableExtension');
   }
 
   Future<String> get downloadDirPath async {

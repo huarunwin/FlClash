@@ -40,7 +40,6 @@ class SingleInstanceLock {
     }
   }
 
-  @visibleForTesting
   Future<void> release() async {
     await _accessFile?.close();
     _accessFile = null;

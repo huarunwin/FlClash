@@ -87,18 +87,28 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
 
     final coreSha256 = target.hasHelper ? dist.manifest.core.sha256 : null;
     if (coreSha256 != null) {
-      final helper = await RustBuilder(
-        rootDir: rootDir,
-        config: config,
-        cache: cache,
-        harnessInputs: harnessInputs,
-      ).build(target, coreSha256, dist.manifest.library);
-      files['$helperName$ext'] = helper.path;
+      final helper =
+          await RustBuilder(
+            rootDir: rootDir,
+            config: config,
+            cache: cache,
+            harnessInputs: harnessInputs,
+          ).build(
+            target,
+            coreSha256,
+            dist.manifest.library,
+            embedded: workspace != null,
+          );
+      final name = workspace == null ? helperName : 'HuarunWinProxyHelper';
+      files['$name$ext'] = helper.path;
       inputs.addAll(helper.inputs);
     }
 
+    final outputKey = workspace == null
+        ? target.key
+        : 'embedded-${target.os.name}-${target.architecture.name}';
     final set = await publishSet(
-      p.join(rootDir, artifactsDir, target.key),
+      p.join(rootDir, artifactsDir, outputKey),
       files,
       coreSha256: coreSha256,
     );

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:native/native.dart' as native;
 
 import 'constant.dart';
+import 'embedding.dart';
 import 'system.dart';
 
 abstract interface class AutostartEntry {
@@ -20,14 +21,14 @@ class _SystemAutostartEntry implements AutostartEntry {
 
   @override
   Future<bool> isEnabled() => AutoLaunch.isAutostartEnabled(
-    id: appName,
+    id: isEmbedded ? 'HuarunWin' : appName,
     executable: Platform.resolvedExecutable,
   );
 
   @override
   Future<bool> setEnabled(bool enabled) => AutoLaunch.setAutostart(
-    id: appName,
-    displayName: appName,
+    id: isEmbedded ? 'HuarunWin' : appName,
+    displayName: embeddedHost?.name ?? appName,
     executable: Platform.resolvedExecutable,
     enabled: enabled,
   );

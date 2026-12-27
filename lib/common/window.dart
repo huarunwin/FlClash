@@ -10,6 +10,7 @@ import 'package:native/window.dart';
 
 import 'app_ports.dart';
 import 'constant.dart';
+import 'embedding.dart';
 import 'print.dart';
 import 'protocol.dart';
 import 'system.dart';
@@ -40,6 +41,14 @@ class Window implements WindowPort {
   }
 
   Future<void> init(int version, WindowProps props) async {
+    if (isEmbedded) {
+      await desktopWindow.ensureInitialized();
+      if (system.isMacOS) {
+        await desktopWindow.setTitleBarStyle(TitleBarStyle.hidden);
+      }
+      _shown.value = true;
+      return;
+    }
     if (!developerBuild) {
       if (system.isWindows) {
         unawaited(protocol.registerWindows(protocolSchemes));
