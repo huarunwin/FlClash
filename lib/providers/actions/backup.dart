@@ -85,7 +85,6 @@ class BackupAction extends _$BackupAction {
         .copyWith
         .tailscale(authKey: '')
         .toJson();
-    if (isEmbedded) configMap.remove('davProps');
     configMap['version'] = await preferences.getVersion();
     final archivePath = join(workDir, 'backup.zip');
     try {

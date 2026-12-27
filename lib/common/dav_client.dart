@@ -21,7 +21,6 @@ class DAVClient {
         uri: dav.uri,
         user: dav.user,
         password: dav.password,
-        sameOriginRedirectsOnly: isEmbedded,
         dio: isEmbedded
             ? (Dio()
                 ..httpClientAdapter = IOHttpClientAdapter(
@@ -57,14 +56,8 @@ class DAVClient {
   }
 
   Future<void> download(String localPath) async {
-    try {
-      final bytes = await _transport.get(backupFile);
-      await io.File(localPath).safeWriteAsBytes(bytes);
-    } on DAVException catch (error) {
-      if (!isEmbedded || error.statusCode != 404) rethrow;
-      final bytes = await _transport.get('/HuarunWin/$fileName');
-      await io.File(localPath).safeWriteAsBytes(bytes);
-    }
+    final bytes = await _transport.get(backupFile);
+    await io.File(localPath).safeWriteAsBytes(bytes);
   }
 }
 
