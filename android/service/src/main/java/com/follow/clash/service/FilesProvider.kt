@@ -133,7 +133,11 @@ class FilesProvider : DocumentsProvider() {
     }
 }
 
-internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
+internal fun isProtectedFilesProviderPath(
+    root: File,
+    file: File,
+    embedded: Boolean = GlobalState.embedded,
+): Boolean {
     if (file == root) {
         return false
     }
@@ -143,14 +147,13 @@ internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
     }
     val segments = file.path.removePrefix(prefix).split(File.separator)
     val firstSegment = segments.first()
-    if (GlobalState.embedded && firstSegment == "tailscale") return true
+    if (embedded && (firstSegment == "tailscale" || firstSegment.startsWith("usage.sqlite"))) return true
     if (firstSegment == "mitm") {
         val name = segments.getOrNull(1) ?: return false
         return segments.size == 2 &&
             (name == "ca.key" || name == "ca.crt" || name.startsWith(".ca.key.") || name.startsWith(".ca.crt."))
     }
     return firstSegment.startsWith("database.sqlite") ||
-        firstSegment.startsWith("usage.sqlite") ||
         firstSegment == "shared_preferences.json" ||
         firstSegment == "FlClash.lock"
 }

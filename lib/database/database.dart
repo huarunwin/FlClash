@@ -743,5 +743,14 @@ Database _database = Database();
 
 Database get database => _database;
 
+Future<void> resetEmbeddedDatabase() async {
+  final old = _database;
+  try {
+    await old.close();
+  } finally {
+    _database = Database();
+  }
+}
+
 @visibleForTesting
 set database(Database value) => _database = value;

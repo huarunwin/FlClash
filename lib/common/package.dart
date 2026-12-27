@@ -7,7 +7,7 @@ import 'embedding.dart';
 
 extension PackageInfoExtension on PackageInfo {
   // The Android package version belongs to the host in embedded mode.
-  String get flClashVersion => isEmbedded ? '0.9.7' : version;
+  String get flClashVersion => embeddedHost?.version ?? version;
 
   String get ua => [
     '${constant.appName}/v$flClashVersion',

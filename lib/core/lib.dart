@@ -179,6 +179,8 @@ class CoreLib extends CoreBackend {
     );
   }
 
+  Future<CoreLifecycleResult> detach() => _requestRun(_stop);
+
   @override
   Future<CoreLifecycleResult> close() {
     return _closeOperation ??= _close();

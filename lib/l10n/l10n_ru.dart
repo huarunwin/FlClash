@@ -1030,6 +1030,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sync => 'Синхронизация';
 
   @override
+  String followHostTheme(Object appName) {
+    return 'Использовать тему $appName';
+  }
+
+  @override
+  String followHostThemeTip(Object appName) {
+    return 'Применять цвет и светлый или тёмный режим приложения $appName.';
+  }
+
+  @override
+  String hideHostTip(Object appName) {
+    return 'Всё приложение $appName будет скрыто из списка недавних задач.';
+  }
+
+  @override
   String get exclude => 'Скрыть из недавних задач';
 
   @override

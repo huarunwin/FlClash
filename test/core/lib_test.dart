@@ -198,6 +198,21 @@ void main() {
       expect(service.frames.generation, isNotNull);
     });
 
+    test(
+      'an embedded exit permits a fresh connection on the same engine',
+      () async {
+        await lib.start();
+        final generation = service.frames.generation;
+        await lib.detach();
+        expect(service.frames.generation, isNull);
+        await lib.start();
+        expect(service.frames.generation, isNot(generation));
+        expect(service.calls, ['init', 'syncState', 'init', 'syncState']);
+        await lib.close();
+        await expectLater(lib.start(), throwsStateError);
+      },
+    );
+
     test('coalesces a second start while already connected', () async {
       await lib.start();
       service.calls.clear();

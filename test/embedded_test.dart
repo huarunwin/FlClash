@@ -7,6 +7,7 @@ import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/test_app.dart';
 import 'helpers/test_profiles.dart';
@@ -14,6 +15,62 @@ import 'helpers/test_profiles.dart';
 void main() {
   setUp(() => embeddedHost = EmbeddedHost(onExit: () {}));
   tearDown(() => embeddedHost = null);
+
+  test('module version comes from the pinned package', () {
+    expect(
+      embeddedVersion('name: fl_clash\nversion: 1.2.3-beta+7'),
+      '1.2.3-beta',
+    );
+    expect(
+      () => embeddedVersion('name: host\nversion: 9.9.9'),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'following the host preserves custom colors, mode and preference',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final host = embeddedHost!;
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final saved = container.read(themeSettingProvider);
+      const blue = Color(0xff0071e3);
+      const black = Color(0xff111111);
+      const white = Color(0xffffffff);
+      host.updatePalette((
+        brightness: Brightness.dark,
+        primary: blue,
+        onPrimary: white,
+        primaryContainer: blue,
+        onPrimaryContainer: white,
+        surface: black,
+        onSurface: white,
+        onSurfaceVariant: white,
+        surfaceBright: black,
+        surfaceContainerLowest: black,
+        surfaceContainerLow: black,
+        surfaceContainer: black,
+        surfaceContainerHigh: black,
+        surfaceContainerHighest: black,
+      ));
+      final scheme = genColorSchemeProvider(Brightness.dark);
+      container.listen(scheme, (_, _) {});
+      expect(container.read(scheme).primary, blue);
+      expect(container.read(scheme).surface, black);
+      expect(container.read(currentBrightnessProvider), Brightness.dark);
+      final palette = host.palette!;
+      expect(await host.followTheme(false), isTrue);
+      expect(container.read(scheme).primary, isNot(blue));
+      final restored = EmbeddedHost(onExit: () {});
+      restored.updatePalette(palette);
+      restored.restoreTheme(await SharedPreferences.getInstance());
+      expect(restored.palette, isNull);
+      expect(await host.followTheme(true), isTrue);
+      expect(container.read(scheme).primary, blue);
+      expect(container.read(themeSettingProvider), saved);
+    },
+  );
 
   testWidgets('embedded phone keeps all dashboard actions visible', (
     tester,
@@ -32,7 +89,9 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(child: DashboardView(platform: SupportPlatform.Android)),
+        child: const TestApp(
+          child: DashboardView(platform: SupportPlatform.Android),
+        ),
       ),
     );
     await tester.pump();
@@ -57,6 +116,7 @@ void main() {
       onExit: () => exits++,
       onConnected: (_) {},
       caBundleAsset: 'unused',
+      versionAsset: 'unused',
       clearDataTip: 'Clear proxy data',
       clearPreferencesTip: 'Reset preferences',
     );

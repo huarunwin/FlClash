@@ -9,6 +9,14 @@ class FilesProviderTest {
     private val root = File("/data/user/0/com.follow.clash/files")
 
     @Test
+    fun `only embedded storage hides usage files and tailscale state`() {
+        for (path in listOf("usage.sqlite", "usage.sqlite-wal", "usage.sqlite-shm", "tailscale/state")) {
+            assertTrue(isProtectedFilesProviderPath(root, File(root, path), embedded = true))
+            assertFalse(isProtectedFilesProviderPath(root, File(root, path), embedded = false))
+        }
+    }
+
+    @Test
     fun `hides host state and MITM CA files`() {
         assertTrue(isProtectedFilesProviderPath(root, File(root, "database.sqlite")))
         assertTrue(isProtectedFilesProviderPath(root, File(root, "database.sqlite-wal")))

@@ -34,7 +34,10 @@ class Bootstrap {
   BootDecision _bootDecision = const BootDecision();
   Object? _resetMixedPort;
 
-  Future<ProviderContainer> init(int version) async {
+  Future<ProviderContainer> init(
+    int version, {
+    void Function(ProviderContainer)? onContainer,
+  }) async {
     globalState.appEnv = isEmbedded
         ? 'stable'
         : const String.fromEnvironment('APP_ENV', defaultValue: 'pre');
@@ -42,7 +45,7 @@ class Bootstrap {
     trayPort = appTray;
     navigationPort = navigation;
     final dynamicColor = await _initDynamicColor();
-    return _initData(version, dynamicColor);
+    return _initData(version, dynamicColor, onContainer);
   }
 
   Future<DynamicColorSeeds> _initDynamicColor() async {
@@ -84,6 +87,7 @@ class Bootstrap {
   Future<ProviderContainer> _initData(
     int version,
     DynamicColorSeeds dynamicColor,
+    void Function(ProviderContainer)? onContainer,
   ) async {
     await _claimDataDirectory();
     globalState.packageInfo = await PackageInfo.fromPlatform();
@@ -126,6 +130,7 @@ class Bootstrap {
       ],
     );
     globalState.container = container;
+    onContainer?.call(container);
     container
         .read(dynamicColorProvider.notifier)
         .seed(

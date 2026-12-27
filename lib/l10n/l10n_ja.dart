@@ -1001,6 +1001,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sync => '同期';
 
   @override
+  String followHostTheme(Object appName) {
+    return '$appName のテーマに合わせる';
+  }
+
+  @override
+  String followHostThemeTip(Object appName) {
+    return '$appName のテーマカラーとライト・ダークモードを使用します。';
+  }
+
+  @override
+  String hideHostTip(Object appName) {
+    return '$appName アプリ全体が最近のタスクから非表示になります。';
+  }
+
+  @override
   String get exclude => '最近のタスクから隠す';
 
   @override

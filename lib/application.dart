@@ -185,7 +185,11 @@ class ApplicationState extends ConsumerState<Application> {
           title: appTitle(developerBuild: ref.watch(isDeveloperBuildProvider)),
           locale: getLocaleForString(locale),
           supportedLocales: AppLocalizations.supportedLocales,
-          themeMode: themeProps.themeMode,
+          themeMode: switch (ref.watch(embeddedPaletteProvider)?.brightness) {
+            Brightness.light => ThemeMode.light,
+            Brightness.dark => ThemeMode.dark,
+            null => themeProps.themeMode,
+          },
           theme: watchAppTheme(ref, Brightness.light),
           darkTheme: watchAppTheme(ref, Brightness.dark),
           textScale: textScale.enable ? textScale.scale : null,

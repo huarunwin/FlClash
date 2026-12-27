@@ -75,7 +75,11 @@ class DeveloperView extends ConsumerWidget {
           onTap: () async {
             final storeAction = ref.read(storeActionProvider.notifier);
             final res = await dialogs.showMessage(
-              message: TextSpan(text: appLocalizations.confirmClearAllData),
+              message: TextSpan(
+                text:
+                    embeddedHost?.clearDataTip ??
+                    appLocalizations.confirmClearAllData,
+              ),
               destructive: true,
               confirmText: appLocalizations.clearData,
             );

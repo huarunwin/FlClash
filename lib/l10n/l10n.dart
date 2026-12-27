@@ -2007,6 +2007,24 @@ abstract class AppLocalizations {
   /// **'Sync'**
   String get sync;
 
+  /// No description provided for @followHostTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow {appName} theme'**
+  String followHostTheme(Object appName);
+
+  /// No description provided for @followHostThemeTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the color and light or dark mode of {appName}.'**
+  String followHostThemeTip(Object appName);
+
+  /// No description provided for @hideHostTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This hides the entire {appName} app.'**
+  String hideHostTip(Object appName);
+
   /// No description provided for @exclude.
   ///
   /// In en, this message translates to:

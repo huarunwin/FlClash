@@ -12,11 +12,12 @@ import 'theme_color.dart';
 import 'theme_preview.dart';
 import 'theme_text_scale.dart';
 
-class ThemeView extends StatelessWidget {
+class ThemeView extends ConsumerWidget {
   const ThemeView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final following = ref.watch(embeddedPaletteProvider) != null;
     final appLocalizations = context.appLocalizations;
     return BaseScaffold(
       title: appLocalizations.theme,
@@ -28,16 +29,36 @@ class ThemeView extends StatelessWidget {
         children: [
           const ThemeLivePreview(),
           const SizedBox(height: infoSectionSpacing),
-          const _ThemeModeItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const _PureBlackItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const ThemePrimaryColorItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const _NavigationBarItem(),
-          const SizedBox(height: infoSectionSpacing),
-          const _TabAnimationItem(),
-          const SizedBox(height: infoSectionSpacing),
+          if (embeddedHost case final host?) ...[
+            ListItem.toggle(
+              title: Text(appLocalizations.followHostTheme(host.name)),
+              subtitle: Text(appLocalizations.followHostThemeTip(host.name)),
+              value: following,
+              onChanged: (value) async {
+                if (!await host.followTheme(value) && context.mounted) {
+                  dialogs.showBanner(
+                    appLocalizations.error,
+                    level: BannerLevel.error,
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: infoSectionSpacing),
+          ],
+          if (!following) ...const [
+            _ThemeModeItem(),
+            SizedBox(height: infoSectionSpacing),
+            _PureBlackItem(),
+            SizedBox(height: infoSectionSpacing),
+            ThemePrimaryColorItem(),
+            SizedBox(height: infoSectionSpacing),
+          ],
+          if (!isEmbedded) ...const [
+            _NavigationBarItem(),
+            SizedBox(height: infoSectionSpacing),
+            _TabAnimationItem(),
+            SizedBox(height: infoSectionSpacing),
+          ],
           const _LiquidGlassItem(),
           const SizedBox(height: infoSectionSpacing),
           if (system.isMacOS || system.isWindows) ...const [

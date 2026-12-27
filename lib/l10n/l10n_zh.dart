@@ -998,6 +998,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sync => '同步';
 
   @override
+  String followHostTheme(Object appName) {
+    return '跟随$appName主题';
+  }
+
+  @override
+  String followHostThemeTip(Object appName) {
+    return '使用$appName的主题色和深浅色模式。';
+  }
+
+  @override
+  String hideHostTip(Object appName) {
+    return '开启后，整个$appName应用都会从最近任务中隐藏。';
+  }
+
+  @override
   String get exclude => '从最近任务中隐藏';
 
   @override

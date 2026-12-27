@@ -1001,6 +1001,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sync => '동기화';
 
   @override
+  String followHostTheme(Object appName) {
+    return '$appName 테마 따르기';
+  }
+
+  @override
+  String followHostThemeTip(Object appName) {
+    return '$appName의 색상과 밝은 모드 또는 어두운 모드를 사용합니다.';
+  }
+
+  @override
+  String hideHostTip(Object appName) {
+    return '최근 앱에서 $appName 앱 전체가 숨겨집니다.';
+  }
+
+  @override
   String get exclude => '최근 작업에서 숨기기';
 
   @override

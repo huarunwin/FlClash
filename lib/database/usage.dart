@@ -434,5 +434,14 @@ UsageDatabase _usageDatabase = UsageDatabase();
 
 UsageDatabase get usageDatabase => _usageDatabase;
 
+Future<void> resetEmbeddedUsageDatabase() async {
+  final old = _usageDatabase;
+  try {
+    await old.close();
+  } finally {
+    _usageDatabase = UsageDatabase();
+  }
+}
+
 @visibleForTesting
 set usageDatabase(UsageDatabase value) => _usageDatabase = value;

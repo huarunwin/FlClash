@@ -164,26 +164,23 @@ class _ThemeLivePreviewState extends ConsumerState<ThemeLivePreview>
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
+    final (themeMode, glass) = ref.watch(
+      themeSettingProvider.select((s) => (s.themeMode, s.liquidGlass)),
     );
-    final brightness = switch (themeMode) {
-      ThemeMode.light => Brightness.light,
-      ThemeMode.dark => Brightness.dark,
-      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
-    };
+    final brightness =
+        ref.watch(embeddedPaletteProvider)?.brightness ??
+        switch (themeMode) {
+          ThemeMode.light => Brightness.light,
+          ThemeMode.dark => Brightness.dark,
+          ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+        };
     final colorScheme = ref.watch(genColorSchemeProvider(brightness));
-    final floatingBar = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
-    );
-    final tabAnimation = ref.watch(
-      appSettingProvider.select((state) => state.tabAnimation),
-    );
-    final liquidGlass = ref.watch(
-      themeSettingProvider.select(
-        (state) => state.liquidGlass != LiquidGlassMode.none,
+    final (floatingBar, tabAnimation) = ref.watch(
+      appSettingProvider.select(
+        (s) => (s.floatingNavigationBar, s.tabAnimation),
       ),
     );
+    final liquidGlass = glass != LiquidGlassMode.none;
     return ThemeSummary(
       colorScheme: colorScheme,
       floating: floatingBar,

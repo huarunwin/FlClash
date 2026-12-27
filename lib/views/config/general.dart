@@ -287,17 +287,32 @@ class GeneralView extends ConsumerWidget {
         title: Text(appLocalizations.onDemand),
         widget: const OnDemandView(),
       ),
-      _appSettingToggle(
-        title: (l) => l.minimizeOnExit,
-        select: (state) => state.minimizeOnExit,
-        update: (state, value) => state.copyWith(minimizeOnExit: value),
-      ),
-      if (system.isAndroid) ...[
+      if (!isEmbedded)
         _appSettingToggle(
-          title: (l) => l.exclude,
-          select: (state) => state.hidden,
-          update: (state, value) => state.copyWith(hidden: value),
+          title: (l) => l.minimizeOnExit,
+          select: (state) => state.minimizeOnExit,
+          update: (state, value) => state.copyWith(minimizeOnExit: value),
         ),
+      if (system.isAndroid) ...[
+        if (embeddedHost case final host?)
+          Consumer(
+            builder: (context, ref, _) => ListItem.toggle(
+              title: Text(appLocalizations.exclude),
+              subtitle: Text(appLocalizations.hideHostTip(host.name)),
+              value: ref.watch(
+                appSettingProvider.select((state) => state.hidden),
+              ),
+              onChanged: (value) => ref
+                  .read(appSettingProvider.notifier)
+                  .update((state) => state.copyWith(hidden: value)),
+            ),
+          )
+        else
+          _appSettingToggle(
+            title: (l) => l.exclude,
+            select: (state) => state.hidden,
+            update: (state, value) => state.copyWith(hidden: value),
+          ),
         _appSettingToggle(
           title: (l) => l.showNotificationStopAction,
           select: (state) => state.showNotificationStopAction,

@@ -3,20 +3,38 @@ import 'dart:io';
 import 'package:fl_clash/application.dart';
 import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/lib.dart';
+import 'package:fl_clash/database/database.dart';
+import 'package:fl_clash/database/usage.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/pages/error.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/app_data.dart';
 import 'package:fl_clash/providers/http.dart';
 import 'package:fl_clash/state.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:native/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yaml/yaml.dart';
+
+export 'common/embedding.dart' show EmbeddedPalette;
+
+String embeddedVersion(String pubspec) {
+  final manifest = loadYaml(pubspec);
+  final version = manifest['version'];
+  if (manifest['name'] != 'fl_clash' || version is! String || version.isEmpty) {
+    throw const FormatException('Invalid FlClash version');
+  }
+  return version.split('+').first;
+}
 
 class EmbeddedFlClash {
   EmbeddedFlClash({
     required this.onExit,
+    required this.versionAsset,
     required this.onConnected,
     required this.caBundleAsset,
     required this.clearDataTip,
@@ -24,6 +42,7 @@ class EmbeddedFlClash {
   });
 
   final String caBundleAsset;
+  final String versionAsset;
   final String clearDataTip;
   final String clearPreferencesTip;
 
@@ -33,14 +52,26 @@ class EmbeddedFlClash {
       Platform.isAndroid && prefs.containsKey('$embeddedNamespace.$configKey');
 
   final ValueChanged<bool> onConnected;
-  Future<ProviderContainer>? _session;
+  static bool _nativeReady = false;
+  ProviderContainer? _container;
+  EmbeddedHost? _host;
+  Future<void>? _closing;
+  EmbeddedPalette? _palette;
 
-  Future<Widget> initialize() async {
-    if (!Platform.isAndroid || (_session == null && embeddedHost != null)) {
+  void updatePalette(EmbeddedPalette palette) {
+    _palette = palette;
+    _host?.updatePalette(palette);
+  }
+
+  Future<Widget> initialize(EmbeddedPalette palette) async {
+    _palette = palette;
+    await _closing;
+    if (!Platform.isAndroid || embeddedHost != null) {
       throw StateError('Expected one embedded Android session');
     }
+    _closing = null;
     try {
-      final container = await (_session ??= _open());
+      final container = await _open();
       return UncontrolledProviderScope(
         container: container,
         child: _ProxyNavigator(onFailure: failurePage),
@@ -48,6 +79,47 @@ class EmbeddedFlClash {
     } catch (error, stack) {
       return failurePage(error, stack);
     }
+  }
+
+  void _exit() {
+    if (_closing != null) return;
+    _closing = _release();
+    onExit();
+  }
+
+  Future<void> _release() async {
+    await WidgetsBinding.instance.endOfFrame;
+    final host = _host;
+    if (host == null || embeddedHost != host) return;
+    for (final tag in FunctionTag.values) {
+      debouncer.cancel(tag);
+      throttler.cancel(tag);
+    }
+    final container = _container;
+    _container = null;
+    globalState.isAttach = false;
+    globalState.appliedConfig = const AppliedUnknown();
+    for (final close in <Future<void> Function()>[
+      () async => request.detach(),
+      if (container != null) () async => container.dispose(),
+      if (container != null && coreLib != null)
+        () async {
+          await coreLib!.detach();
+        },
+      resetEmbeddedDatabase,
+      resetEmbeddedUsageDatabase,
+    ]) {
+      try {
+        await close();
+      } catch (error) {
+        commonPrint.log(
+          'Module cleanup failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
+    host.dispose();
+    _host = embeddedHost = null;
   }
 
   Widget failurePage(Object error, StackTrace stack) {
@@ -64,16 +136,32 @@ class EmbeddedFlClash {
           await clearAppData();
         }
       },
-      onExit: () async => onExit(),
+      onExit: () async => _exit(),
     );
   }
 
   Future<ProviderContainer> _open() async {
-    final host = EmbeddedHost(onExit: onExit);
-    embeddedHost = host;
-    await RustLib.init();
+    late final EmbeddedHost host;
+    host = EmbeddedHost(
+      onExit: () {
+        if (_host == host) _exit();
+      },
+    );
+    _host = embeddedHost = host;
+    if (!_nativeReady) {
+      await RustLib.init();
+      _nativeReady = true;
+    }
+    host.version = embeddedVersion(await rootBundle.loadString(versionAsset));
+    host.restoreTheme(await SharedPreferences.getInstance());
+    host.updatePalette(_palette!);
     final version = await system.init(() => app!.getDeviceInfo());
-    final container = await bootstrap.init(version);
+    final container = await bootstrap.init(
+      version,
+      onContainer: (value) => _container = value,
+    );
+    host.name = globalState.packageInfo.appName;
+    host.clearDataTip = clearDataTip;
     final http = FlClashHttpOverrides(container);
     final context = await FlClashHttpOverrides.embeddedContext(caBundleAsset);
     host.createClient = () => http.createHttpClient(context);

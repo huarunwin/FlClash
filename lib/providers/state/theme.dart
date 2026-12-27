@@ -35,6 +35,14 @@ class DynamicColor extends _$DynamicColor {
   }
 }
 
+final embeddedPaletteProvider = Provider<EmbeddedPalette?>((ref) {
+  final host = embeddedHost;
+  if (host == null) return null;
+  host.addListener(ref.invalidateSelf);
+  ref.onDispose(() => host.removeListener(ref.invalidateSelf));
+  return host.palette;
+});
+
 @riverpod
 ColorScheme genColorScheme(
   Ref ref,
@@ -43,6 +51,31 @@ ColorScheme genColorScheme(
   bool ignoreConfig = false,
   bool? pureBlack,
 }) {
+  final host = ref.watch(embeddedPaletteProvider);
+  if (host != null && color == null && !ignoreConfig) {
+    final scheme = _cachedColorScheme(
+      host.primary,
+      brightness,
+      ColorStyle.vivid,
+      false,
+    );
+    if (brightness != host.brightness) return scheme;
+    return scheme.copyWith(
+      primary: host.primary,
+      onPrimary: host.onPrimary,
+      primaryContainer: host.primaryContainer,
+      onPrimaryContainer: host.onPrimaryContainer,
+      surface: host.surface,
+      onSurface: host.onSurface,
+      onSurfaceVariant: host.onSurfaceVariant,
+      surfaceBright: host.surfaceBright,
+      surfaceContainerLowest: host.surfaceContainerLowest,
+      surfaceContainerLow: host.surfaceContainerLow,
+      surfaceContainer: host.surfaceContainer,
+      surfaceContainerHigh: host.surfaceContainerHigh,
+      surfaceContainerHighest: host.surfaceContainerHighest,
+    );
+  }
   final themeSetting = ref.watch(
     themeSettingProvider.select(
       (state) => (
@@ -111,6 +144,8 @@ WindowBlurRequest windowBlurRequest(Ref ref) {
 
 @riverpod
 Brightness currentBrightness(Ref ref) {
+  final host = ref.watch(embeddedPaletteProvider);
+  if (host != null) return host.brightness;
   final themeMode = ref.watch(
     themeSettingProvider.select((state) => state.themeMode),
   );

@@ -42,6 +42,15 @@ class Request {
     _userAgent = userAgent;
   }
 
+  void detach() {
+    _proxyFor = null;
+    _userAgent = null;
+    for (final client in [dio, _clashDio, releaseDio]) {
+      final adapter = client.httpClientAdapter;
+      if (adapter is _OverridesAwareAdapter) adapter.reset();
+    }
+  }
+
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     dio.httpClientAdapter = _OverridesAwareAdapter(_verifyingClient);
@@ -300,6 +309,11 @@ class _OverridesAwareAdapter implements HttpClientAdapter {
   HttpOverrides? _overrides;
   IOHttpClientAdapter? _inner;
   var _closed = false;
+
+  void reset() {
+    _inner?.close(force: true);
+    _inner = null;
+  }
 
   IOHttpClientAdapter _adapter() {
     final current = HttpOverrides.current;

@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -54,6 +55,7 @@ class ThemeSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = context.appLocalizations;
     final theme = ref.watch(themeSettingProvider);
+    final followsHost = ref.watch(embeddedPaletteProvider) != null;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final colors = context.colorScheme;
     final mobile = ViewScope.isMobileOf(context);
@@ -125,12 +127,13 @@ class ThemeSummary extends ConsumerWidget {
                 children: [
                   capsule(
                     _dot(16, colorScheme.primary),
-                    theme.colorStyle.label,
+                    followsHost ? embeddedHost!.name : theme.colorStyle.label,
                   ),
-                  capsule(
-                    _bar(colors),
-                    floating ? strings.floating : strings.docked,
-                  ),
+                  if (!isEmbedded)
+                    capsule(
+                      _bar(colors),
+                      floating ? strings.floating : strings.docked,
+                    ),
                   capsule(
                     const GlyphIcon(AppGlyphs.textSize, size: 16),
                     scale.percentText,

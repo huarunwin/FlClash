@@ -1030,6 +1030,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sync => 'Sync';
 
   @override
+  String followHostTheme(Object appName) {
+    return 'Follow $appName theme';
+  }
+
+  @override
+  String followHostThemeTip(Object appName) {
+    return 'Uses the color and light or dark mode of $appName.';
+  }
+
+  @override
+  String hideHostTip(Object appName) {
+    return 'This hides the entire $appName app.';
+  }
+
+  @override
   String get exclude => 'Hide from recent tasks';
 
   @override
