@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/core_mocks.dart';
+import 'desktop/fakes.dart';
 
 final class _MockLifecycle extends Mock
     implements DesktopCoreLifecycleController {}
@@ -30,6 +31,7 @@ void main() {
     when(() => lifecycle.crashEvents).thenAnswer((_) => crashes.stream);
     when(() => lifecycle.start()).thenAnswer((_) async => result);
     when(() => lifecycle.restart()).thenAnswer((_) async => result);
+    when(() => lifecycle.stop()).thenAnswer((_) async => result);
     when(() => lifecycle.close()).thenAnswer((_) async => result);
     service = CoreService.forTesting(lifecycle: lifecycle, api: api);
   });
@@ -106,5 +108,46 @@ void main() {
     expect(await first, same(result));
     expect(await second, same(result));
     verify(() => lifecycle.close()).called(1);
+  });
+
+  test('detach delegates to lifecycle stop and allows a fresh start', () async {
+    expect(await service.detach(), same(result));
+    verify(() => lifecycle.stop()).called(1);
+
+    final transport = FakeDesktopCoreTransport();
+    final first = FakeLauncher(owner: CoreProcessOwner.direct, pid: 42);
+    final second = FakeLauncher(owner: CoreProcessOwner.direct, pid: 84);
+    final resolver = MutableLauncherResolver(first);
+    final real = DesktopCoreLifecycle(
+      transport: transport,
+      launcherResolver: resolver,
+      greet: () async {},
+      helperDemand: () => null,
+      sessionIdFactory: () => '0123456789abcdef0123456789abcdef',
+      verifyPeerPid: true,
+    );
+    final initial = real.start();
+    transport.ready();
+    await first.started;
+    transport.connect(pid: 42, generation: 1);
+    await initial;
+
+    final stopping = real.stop();
+    await first.lease.stopStarted;
+    transport.disconnect(1);
+    expect((await stopping).outcome, CoreLifecycleOutcome.applied);
+    expect(real.session, isNull);
+    expect(transport.closeCount, 0);
+
+    resolver.launcher = second;
+    final reopened = real.start();
+    await second.started;
+    transport.connect(pid: 84, generation: 2);
+    expect((await reopened).session?.lease.pid, 84);
+
+    final closing = real.close();
+    await second.lease.stopStarted;
+    transport.disconnect(2);
+    await closing;
   });
 }

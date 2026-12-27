@@ -54,11 +54,13 @@ class _WindowContainerState extends ConsumerState<WindowManager>
         });
       }
     });
-    ref.listenManual(windowBlurRequestProvider, (prev, next) {
-      if (prev != next) {
-        unawaited(_applyWindowBlur(next));
-      }
-    }, fireImmediately: true);
+    if (!isEmbedded) {
+      ref.listenManual(windowBlurRequestProvider, (prev, next) {
+        if (prev != next) {
+          unawaited(_applyWindowBlur(next));
+        }
+      }, fireImmediately: true);
+    }
     desktopWindow.addListener(this);
     if (isEmbedded) {
       unawaited(desktopWindow.setPreventClose(true));

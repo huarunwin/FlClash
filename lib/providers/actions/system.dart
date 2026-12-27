@@ -41,7 +41,14 @@ class SystemAction extends _$SystemAction {
     return app?.openCertificateSettings(userCredentials: userCredentials);
   }
 
-  Future<void> handleExit([bool needSave = true]) {
+  Future<void> handleExit([bool needSave = true]) =>
+      _runExit(needSave, moduleOnly: false);
+
+  Future<void> handleModuleExit([bool needSave = true]) =>
+      _runExit(needSave, moduleOnly: true);
+
+  Future<void> _runExit(bool needSave, {required bool moduleOnly}) {
+    final module = moduleOnly && isEmbedded;
     ref.read(runClockProvider.notifier).endFeedForExit();
     final coordinator = _exitCoordinator ??= SystemExitCoordinator(
       watchdogDuration: exitWatchdogDuration,
@@ -49,11 +56,42 @@ class SystemAction extends _$SystemAction {
       // proxy reset included.
       restoreDeadline: const Duration(seconds: 10),
       restoreSystemProxy: restoreSystemProxy,
-      closeWindow: closeWindow,
-      closeCore: closeCore,
-      exitApplication: exitApplication,
+      closeWindow: module ? () async {} : closeWindow,
+      closeCore: module ? _detachCore : closeCore,
+      exitApplication: module ? system.exit : exitApplication,
     );
-    return coordinator.exit(cleanup: () => cleanupExitResources(needSave));
+    return coordinator.exit(
+      cleanup: () => module
+          ? _cleanupModuleExitResources(needSave)
+          : cleanupExitResources(needSave),
+    );
+  }
+
+  Future<void> _cleanupModuleExitResources(bool needSave) async {
+    final saveOperation = needSave ? _savePreferencesSafely() : null;
+    final tray = trayPort;
+    if (tray != null) {
+      await tray.shutdown(hideOnMacOS: true).onError<Object>((
+        error,
+        stackTrace,
+      ) {
+        commonPrint.log(
+          'Tray shutdown failed: ${compactError(error)}',
+          logLevel: LogLevel.error,
+        );
+      });
+    }
+    await Future.wait([?saveOperation, bootGuard.markClosed()]);
+  }
+
+  Future<void> _detachCore() async {
+    await ref.read(usageActionProvider.notifier).collectLast();
+    if (coreLib case final lib?) {
+      await lib.detach();
+    } else if (coreService case final service?) {
+      await service.detach();
+    }
+    commonPrint.log('exit');
   }
 
   @protected

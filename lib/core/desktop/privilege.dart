@@ -427,7 +427,7 @@ class Linux {
 
   Future<bool> _isHelperStillStarting() async {
     if (!system.helperServiceInstalled ||
-        FileSystemEntity.typeSync(helperSocketPath) !=
+        FileSystemEntity.typeSync(activeHelperSocket) !=
             FileSystemEntityType.notFound) {
       return false;
     }

@@ -273,7 +273,7 @@ class GeneralView extends ConsumerWidget {
           select: (state) => state.autoLaunch,
           update: (state, value) => state.copyWith(autoLaunch: value),
         ),
-      if (system.isDesktop)
+      if (!isEmbedded && system.isDesktop)
         _appSettingToggle(
           title: (l) => l.silentLaunch,
           select: (state) => state.silentLaunch,

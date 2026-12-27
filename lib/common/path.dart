@@ -17,7 +17,8 @@ class AppPath {
   late ResolveOnce<Directory> _dataDir;
   late ResolveOnce<Directory?> _downloadDir;
   late ResolveOnce<Directory> _tempDir;
-  Completer<Directory> cacheDir = Completer();
+  Completer<Directory> _cacheDir = Completer();
+  bool? _boundEmbedded;
 
   @visibleForTesting
   static Future<Directory> Function() supportDirectory =
@@ -35,21 +36,32 @@ class AppPath {
   static Future<Directory?> Function() downloadDirectory =
       getDownloadsDirectory;
 
-  AppPath._internal() {
-    _bind();
-  }
+  AppPath._internal();
 
   @visibleForTesting
   Future<void> rebind() async {
-    cacheDir = Completer();
-    _bind();
+    _boundEmbedded = null;
+    _ensureBound();
     await Future.wait([_dataDir.value, _downloadDir.value, _tempDir.value]);
   }
 
+  void _ensureBound() {
+    if (_boundEmbedded == isEmbedded) return;
+    _boundEmbedded = isEmbedded;
+    _cacheDir = Completer();
+    _bind();
+  }
+
+  Completer<Directory> get cacheDir {
+    _ensureBound();
+    return _cacheDir;
+  }
+
   void _bind() {
+    final embedded = isEmbedded;
     Future<Directory> scoped(Future<Directory> Function() resolve) async {
       final directory = await resolve();
-      if (!isEmbedded) return directory;
+      if (!embedded) return directory;
       return Directory(
         join(directory.path, embeddedNamespace),
       ).create(recursive: true);
@@ -58,7 +70,8 @@ class AppPath {
     _dataDir = ResolveOnce(() => scoped(supportDirectory));
     _downloadDir = ResolveOnce(downloadDirectory);
     _tempDir = ResolveOnce(() => scoped(temporaryDirectory));
-    scoped(cacheDirectory).then(cacheDir.complete);
+    final currentCache = _cacheDir;
+    scoped(cacheDirectory).then(currentCache.complete);
   }
 
   factory AppPath() {
@@ -84,11 +97,13 @@ class AppPath {
   }
 
   Future<String> get downloadDirPath async {
+    _ensureBound();
     final directory = await _downloadDir.value;
     return directory?.path ?? await homeDirPath;
   }
 
   Future<String> get homeDirPath async {
+    _ensureBound();
     final directory = await _dataDir.value;
     return directory.path;
   }
@@ -104,6 +119,7 @@ class AppPath {
   }
 
   Future<String> get tempFilePath async {
+    _ensureBound();
     final mTempDir = await _tempDir.value;
     return join(mTempDir.path, 'temp$uniqueId');
   }
@@ -129,11 +145,13 @@ class AppPath {
   }
 
   Future<String> get sharedPreferencesPath async {
+    _ensureBound();
     final directory = await _dataDir.value;
     return join(directory.path, 'shared_preferences.json');
   }
 
   Future<String> get profilesPath async {
+    _ensureBound();
     final directory = await _dataDir.value;
     return join(directory.path, profilesDirectoryName);
   }
@@ -217,6 +235,7 @@ class AppPath {
   }
 
   Future<String> get tempPath async {
+    _ensureBound();
     final directory = await _tempDir.value;
     return directory.path;
   }

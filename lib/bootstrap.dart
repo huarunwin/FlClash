@@ -173,10 +173,12 @@ class Bootstrap {
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );
-    if (_container.read(appSettingProvider).silentLaunch) {
-      unawaited(window?.hide());
-    } else if (!isEmbedded) {
-      unawaited(window?.show());
+    if (!isEmbedded) {
+      if (_container.read(appSettingProvider).silentLaunch) {
+        unawaited(window?.hide());
+      } else {
+        unawaited(window?.show());
+      }
     }
     await _handleFailedPreference();
     if (!isEmbedded && !await _handlerDisclaimer()) {

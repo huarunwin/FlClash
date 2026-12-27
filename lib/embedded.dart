@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:fl_clash/application.dart';
 import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/core/lib.dart';
+import 'package:fl_clash/core/service.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -40,7 +42,7 @@ class EmbeddedFlClash {
     required this.onExit,
     this.onWindowReady,
     required this.versionAsset,
-    required this.onConnected,
+    this.onConnected,
     required this.caBundleAsset,
     required this.clearDataTip,
     required this.clearPreferencesTip,
@@ -65,7 +67,7 @@ class EmbeddedFlClash {
   static bool canResume(SharedPreferences prefs) =>
       prefs.containsKey('$embeddedNamespace.$configKey');
 
-  final ValueChanged<bool> onConnected;
+  final ValueChanged<bool>? onConnected;
   static bool _nativeReady = false;
   ProviderContainer? _container;
   EmbeddedHost? _host;
@@ -123,6 +125,11 @@ class EmbeddedFlClash {
         () async {
           await coreLib!.detach();
         },
+      if (container != null && coreService != null)
+        () async {
+          await coreService!.detach();
+        },
+      if (system.isDesktop) () async => appTray?.shutdown(hideOnMacOS: true),
       resetEmbeddedDatabase,
       resetEmbeddedUsageDatabase,
       if (system.isDesktop) singleInstanceLock.release,
@@ -170,6 +177,7 @@ class EmbeddedFlClash {
       },
     );
     _host = embeddedHost = host;
+    appTray?.reset();
     if (!_nativeReady) {
       await RustLib.init();
       _nativeReady = true;
@@ -191,11 +199,13 @@ class EmbeddedFlClash {
       proxyFor: (url) => FlClashHttpOverrides.findProxyFor(container, url),
       userAgent: () => globalState.ua,
     );
-    container.listen(
-      runTimeProvider,
-      (_, value) => onConnected(value != null),
-      fireImmediately: true,
-    );
+    if (onConnected case final callback?) {
+      container.listen(
+        runTimeProvider,
+        (_, value) => callback(value != null),
+        fireImmediately: true,
+      );
+    }
     return container;
   }
 }

@@ -98,6 +98,8 @@ class CoreService extends CoreBackend {
   @override
   Future<CoreLifecycleResult> restart() => _lifecycle.restart();
 
+  Future<CoreLifecycleResult> detach() => _lifecycle.stop();
+
   @override
   Future<CoreLifecycleResult> close() {
     return _closeOperation ??= _close();

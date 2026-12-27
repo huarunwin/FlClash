@@ -83,12 +83,16 @@ class AppTray implements TrayPort {
     );
   }
 
+  void reset() {
+    _isShutDown = false;
+  }
+
   @override
-  Future<void> shutdown() async {
+  Future<void> shutdown({bool hideOnMacOS = false}) async {
     _isShutDown = true;
     // Removing a status item makes macOS forget where the user dragged it in
     // the menu bar; one that goes away with the process keeps its place.
-    if (isMacOS) {
+    if (isMacOS && !hideOnMacOS) {
       return;
     }
     await Tray.instance.hide();

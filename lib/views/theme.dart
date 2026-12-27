@@ -61,7 +61,7 @@ class ThemeView extends ConsumerWidget {
           ],
           const _LiquidGlassItem(),
           const SizedBox(height: infoSectionSpacing),
-          if (system.isMacOS || system.isWindows) ...const [
+          if (!isEmbedded && (system.isMacOS || system.isWindows)) ...const [
             _SidebarBlurItem(),
             SizedBox(height: infoSectionSpacing),
           ],

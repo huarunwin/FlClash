@@ -70,3 +70,11 @@ Read these only when the task touches their area:
 Use the skills in `.agents/skills/` when a task matches their descriptions; `.claude/skills/` symlinks expose them to
 Claude Code. They cover localization, UI work, UI performance, core/platform changes, test scope, pre-commit
 structural review, verifying a change, running the app, and releases.
+
+## Embedded (`huarunwin`) Rules
+
+- The `huarunwin` branch supports both standalone FlClash and embedded mode (`isEmbedded` / `embeddedHost`); keep standalone behavior intact and concentrate new host hooks in `lib/embedded.dart` and `lib/common/embedding.dart`.
+- Separate host app exit from embedded module exit: module-only teardown (clear data, error recovery) must not close the host window or call `forceExit()`, and desktop `CoreService` / `AppTray` must remain reopenable in the same process.
+- Never reference standalone static helper constants (`appHelperService`, `helperServiceKey`, `helperPortKey`, `helperSocketPath`, `helperUnitPath`) outside `lib/common/constant.dart`; always use `activeHelper*`.
+- Hide or guard standalone-only host mutations in embedded mode (self-update actions including developer test downloads, window blur effects, `silentLaunch` window hiding, and global `HttpOverrides` / `SecurityContext.defaultContext` changes), and never latch `isEmbedded` in a singleton constructor.
+- After editing embedded paths or merging upstream, run `flutter test test/embedded_test.dart` in this repository and `python3 tool/ci/check_flclash.py` from the parent host repository.

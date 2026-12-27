@@ -29,7 +29,7 @@ abstract interface class WindowPort {
 abstract interface class TrayPort {
   bool get listsGroups;
 
-  Future<void> shutdown();
+  Future<void> shutdown({bool hideOnMacOS = false});
 
   Future<void> update({
     required TrayState trayState,

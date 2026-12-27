@@ -131,4 +131,28 @@ void main() {
 
     expect(host.callCount, 0);
   });
+
+  test(
+    'macOS module shutdown hides the tray and reset allows reopening',
+    () async {
+      final tray = AppTray.forPlatform(isMacOS: true, isWindows: false);
+      await tray.update(
+        trayState: _trayState(),
+        traffic: const Traffic(),
+        read: container.read,
+      );
+
+      await tray.shutdown(hideOnMacOS: true);
+      expect(host.hideCount, 1);
+
+      tray.reset();
+      host.clear();
+      await tray.update(
+        trayState: _trayState(isStart: true),
+        traffic: const Traffic(),
+        read: container.read,
+      );
+      expect(host.shown, hasLength(1));
+    },
+  );
 }

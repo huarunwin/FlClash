@@ -1,21 +1,82 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/embedded.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/home.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/developer.dart';
 import 'package:fl_clash/views/navigation.dart';
+import 'package:fl_clash/views/theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:prism_ui/prism_ui.dart' show BannerLevel;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/mitm_fakes.dart';
 import 'helpers/test_app.dart';
 import 'helpers/test_profiles.dart';
+
+class _FakeWindowPort implements WindowPort {
+  int closeCalls = 0;
+  int forceExitCalls = 0;
+
+  @override
+  Future<WindowProps?> captureNormalGeometry(WindowProps current) async => null;
+
+  @override
+  Future<double?> setBlur({
+    required bool enabled,
+    required Brightness brightness,
+    required Color tint,
+  }) async => null;
+
+  @override
+  Future<void> show() async {}
+
+  @override
+  Future<void> hide() async {}
+
+  @override
+  Future<void> toggle() async {}
+
+  @override
+  Future<void> close() async => closeCalls++;
+
+  @override
+  void forceExit() => forceExitCalls++;
+}
+
+class _FakeTrayPort implements TrayPort {
+  bool? lastHideOnMacOS;
+
+  @override
+  bool get listsGroups => false;
+
+  @override
+  Future<void> shutdown({bool hideOnMacOS = false}) async {
+    lastHideOnMacOS = hideOnMacOS;
+  }
+
+  @override
+  Future<void> update({
+    required TrayState trayState,
+    required Traffic traffic,
+    required ProviderReader read,
+  }) async {}
+}
+
+class _ModuleExitSystemAction extends SystemAction {
+  @override
+  Future<void> restoreSystemProxy() async {}
+}
 
 void main() {
   setUp(() => embeddedHost = EmbeddedHost(onExit: () {}));
@@ -257,5 +318,124 @@ void main() {
     await tester.tap(find.text('Exit'));
     await tester.pump();
     expect(exits, 1);
+  });
+
+  test('appPath rebinds to module scope when embedded starts later', () async {
+    final root = await Directory.systemTemp.createTemp('flclash-path-scope-');
+    final origSupport = AppPath.supportDirectory;
+    final origTemp = AppPath.temporaryDirectory;
+    final origCache = AppPath.cacheDirectory;
+    final origDownload = AppPath.downloadDirectory;
+    addTearDown(() async {
+      AppPath.supportDirectory = origSupport;
+      AppPath.temporaryDirectory = origTemp;
+      AppPath.cacheDirectory = origCache;
+      AppPath.downloadDirectory = origDownload;
+      embeddedHost = null;
+      await root.delete(recursive: true);
+    });
+    Future<Directory> resolve() async => root;
+    AppPath.supportDirectory = resolve;
+    AppPath.temporaryDirectory = resolve;
+    AppPath.cacheDirectory = resolve;
+    AppPath.downloadDirectory = resolve;
+
+    embeddedHost = null;
+    expect(await appPath.homeDirPath, root.path);
+    expect((await appPath.cacheDir.future).path, root.path);
+
+    embeddedHost = EmbeddedHost(onExit: () {});
+    final expected = p.join(root.path, embeddedNamespace);
+    expect(await appPath.homeDirPath, expected);
+    expect(await appPath.tempPath, expected);
+    expect((await appPath.cacheDir.future).path, expected);
+  });
+
+  testWidgets(
+    'embedded mode hides standalone update test, blur and silent launch',
+    (tester) async {
+      final prevResolve = resolveSelfUpdateAsset;
+      resolveSelfUpdateAsset = () => (
+        os: ReleaseOs.macos,
+        arch: ReleaseArch.arm64,
+        form: null,
+        extension: 'dmg',
+      );
+      addTearDown(() => resolveSelfUpdateAsset = prevResolve);
+      globalState.appEnv = 'stable';
+      embeddedHost = EmbeddedHost(onExit: () {})
+        ..version = '0.9.7'
+        ..name = 'HuarunWin';
+
+      final container = ProviderContainer(
+        overrides: [profilesProvider.overrideWith(TestProfiles.new)],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      tester.view.physicalSize = const Size(1000, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      container.read(viewSizeProvider.notifier).value = const Size(1000, 3000);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: DeveloperView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(currentAppLocalizations.updateDownloadTest),
+        findsNothing,
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: ThemeView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(currentAppLocalizations.backgroundBlur), findsNothing);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: GeneralView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(currentAppLocalizations.silentLaunch), findsNothing);
+    },
+  );
+
+  test('module exit keeps the host alive and hides macOS tray', () async {
+    var exits = 0;
+    embeddedHost = EmbeddedHost(onExit: () => exits++);
+    final fakeWindow = _FakeWindowPort();
+    final fakeTray = _FakeTrayPort();
+    final prevWindow = windowPort;
+    final prevTray = trayPort;
+    windowPort = fakeWindow;
+    trayPort = fakeTray;
+    addTearDown(() {
+      windowPort = prevWindow;
+      trayPort = prevTray;
+    });
+
+    final container = ProviderContainer(
+      overrides: [
+        systemActionProvider.overrideWith(_ModuleExitSystemAction.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+
+    await container.read(systemActionProvider.notifier).handleModuleExit(false);
+    expect(exits, 1);
+    expect(fakeWindow.closeCalls, 0);
+    expect(fakeWindow.forceExitCalls, 0);
+    expect(fakeTray.lastHideOnMacOS, isTrue);
   });
 }
