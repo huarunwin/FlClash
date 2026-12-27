@@ -1921,6 +1921,10 @@ Map<String, Object?> _withLegacyTunOverride(Map<String, Object?> json) {
 @freezed
 abstract class ProfileOverrides with _$ProfileOverrides {
   const factory ProfileOverrides({
+    @JsonKey(name: 'legacy-general', includeIfNull: false)
+    Map<String, dynamic>? legacyGeneral,
+    @JsonKey(name: 'legacy-hosts', includeIfNull: false)
+    Map<String, String>? legacyHosts,
     @Default(defaultDns) @JsonKey(fromJson: Dns.safeDnsFromJson) Dns dns,
     @Default({})
     @JsonKey(name: _dnsOverrideKeysJsonKey, fromJson: _dnsOverrideKeysFromJson)
@@ -2063,6 +2067,30 @@ extension ProfileOverridesExt on ProfileOverrides {
 
   bool get customSnifferEnabled =>
       snifferOverrideKeys.contains(SnifferOverrideKey.enable) && sniffer.enable;
+
+  ProfileOverrides overLegacySettings(PatchClashConfig config) {
+    final own = dns.overrideJson(dnsOverrideKeys);
+    for (final key in _policyKeys) {
+      if (own.containsKey(key.path)) {
+        own[key.path] = _joinPolicyServers(own[key.path]);
+      }
+    }
+    final base = config.dns;
+    const nested = DnsOverrideKey.fallbackFilterSection;
+    return copyWith(
+      dns: Dns.safeDnsFromJson({
+        ...base.toJson(),
+        ...own,
+        nested: {
+          ...base.fallbackFilter.toJson(),
+          ...?own[nested] as Map<String, Object?>?,
+        },
+      }),
+      dnsOverrideKeys: {...config.dnsOverrideKeys, ...dnsOverrideKeys},
+      tun: config.tunOverride,
+      tunOverrideKeys: config.tunOverrideKeys,
+    );
+  }
 
   ProfileOverrides overAppTun(ProfileTun tun, Set<TunOverrideKey> keys) {
     final own = this.tun.toJson();
@@ -2653,6 +2681,38 @@ class MitmRules {
 }
 
 extension PatchClashConfigExt on PatchClashConfig {
+  PatchClashConfig withLegacyOverrides(ProfileOverrides? overrides) {
+    final general = overrides?.legacyGeneral;
+    final profileHosts = overrides?.legacyHosts;
+    if (general == null && profileHosts == null) return this;
+    final values = PatchClashConfig.safeFormJson(general);
+    bool has(String key) => general?.containsKey(key) ?? false;
+    return copyWith(
+      hosts: {...hosts, ...?profileHosts},
+      globalUa: has('global-ua') ? values.globalUa : globalUa,
+      testUrl: has('test-url') ? values.testUrl : testUrl,
+      generalOverrideKeys: {
+        ...generalOverrideKeys,
+        if (has('test-url')) GeneralOverrideKey.testUrl,
+      },
+      geoUpdateInterval: has('geo-update-interval')
+          ? values.geoUpdateInterval
+          : geoUpdateInterval,
+      findProcessMode: has('find-process-mode')
+          ? values.findProcessMode
+          : findProcessMode,
+      keepAliveInterval: has('keep-alive-interval')
+          ? values.keepAliveInterval
+          : keepAliveInterval,
+      keepAliveIdle: has('keep-alive-idle')
+          ? values.keepAliveIdle
+          : keepAliveIdle,
+      disableKeepAlive: has('disable-keep-alive')
+          ? values.disableKeepAlive
+          : disableKeepAlive,
+    );
+  }
+
   /// Statistics rank by app, which takes a process lookup for every
   /// connection, whatever the saved mode says.
   PatchClashConfig forTrafficStatistics(bool enabled) =>

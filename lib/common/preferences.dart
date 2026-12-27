@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/embedding.dart';
+import 'package:fl_clash/common/function.dart';
 import 'package:fl_clash/common/future.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/string.dart';
@@ -100,9 +101,24 @@ class Preferences {
       final preferences = await _store.value;
       final configString = preferences?.getString(_key(configKey));
       if (configString == null) return null;
-      final Map<String, Object?>? configMap = json.decode(configString);
-      return configMap;
+      final stored = await decodeConfig(configString);
+      if (isEmbedded &&
+          stored['davProps'] is Map &&
+          !jsonDecode(configString).containsKey('sealedDav')) {
+        final updated = Map<String, Object?>.of(stored);
+        updated['sealedDav'] = await embeddedHost!.protectDav(
+          jsonEncode(updated.remove('davProps')),
+        );
+        if (!await preferences!.setString(
+          _key(configKey),
+          jsonEncode(updated),
+        )) {
+          throw StateError('Unable to protect saved WebDAV account');
+        }
+      }
+      return stored;
     } catch (e) {
+      if (isEmbedded) rethrow;
       commonPrint.log(
         'getConfigMap error ${e.toString()}',
         logLevel: LogLevel.warning,
@@ -140,10 +156,32 @@ class Preferences {
     }
   }
 
-  Future<bool> saveConfig(Config config) async {
-    final preferences = await _store.value;
-    return preferences?.setString(_key(configKey), json.encode(config)) ??
-        false;
+  final _writes = SerialTaskScheduler();
+
+  Future<String> encodeConfig(Config config) async {
+    final host = embeddedHost;
+    if (host == null || config.davProps == null) return jsonEncode(config);
+    final data = config.toJson()..remove('davProps');
+    data['sealedDav'] = await host.protectDav(jsonEncode(config.davProps));
+    return jsonEncode(data);
+  }
+
+  Future<Map<String, dynamic>> decodeConfig(String raw) async {
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    if (isEmbedded && data['sealedDav'] is String) {
+      final value = await embeddedHost!.recoverDav(data.remove('sealedDav'));
+      data['davProps'] = jsonDecode(value);
+    }
+    return data;
+  }
+
+  Future<bool> saveConfig(Config config) =>
+      isEmbedded ? _writes.run(() => _save(config)) : _save(config);
+
+  Future<bool> _save(Config config) async {
+    final prefs = await _store.value;
+    if (prefs == null) return false;
+    return prefs.setString(_key(configKey), await encodeConfig(config));
   }
 
   Future<SystemDnsRecord?> getSystemDnsRecord() async {

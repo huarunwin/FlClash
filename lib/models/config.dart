@@ -308,6 +308,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool memoryTrend,
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool trafficStatistics,
+    @JsonKey(includeIfNull: false) bool? usageDailyOnly,
     @Default(true) bool showNotificationStopAction,
     @Default(false) bool autoLaunch,
     @Default(false) bool silentLaunch,

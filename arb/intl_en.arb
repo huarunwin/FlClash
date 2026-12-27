@@ -10,6 +10,7 @@
   "tools": "Tools",
   "logs": "Logs",
   "resources": "Resources",
+  "usageDailyOnly": "Record daily totals only",
   "usageDay": "Day",
   "usageWeek": "Week",
   "usageMonth": "Month",

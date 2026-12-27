@@ -261,9 +261,12 @@ class Service {
 
   Future<void> _recordingSwitch = Future.value();
 
-  Future<void> setUsageRecording(bool on) {
+  Future<void> setUsageRecording(bool on, {bool dailyOnly = false}) {
     final sent = _recordingSwitch.then(
-      (_) => methodChannel.invokeMethod<void>('setUsageRecording', on),
+      (_) => methodChannel.invokeMethod<void>(
+        'setUsageRecording',
+        dailyOnly ? {'on': on, 'dailyOnly': true} : on,
+      ),
     );
     _recordingSwitch = sent.catchError((_) {});
     return sent;

@@ -61,6 +61,8 @@ class UsageSum {
     this.proxyDown = 0,
     this.directUp = 0,
     this.directDown = 0,
+    this.unknownUp = 0,
+    this.unknownDown = 0,
   });
 
   final int proxyUp;
@@ -68,11 +70,15 @@ class UsageSum {
   final int directUp;
   final int directDown;
 
-  int get up => proxyUp + directUp;
-  int get down => proxyDown + directDown;
+  final int unknownUp;
+  final int unknownDown;
+  int get unknown => unknownUp + unknownDown;
+
+  int get up => proxyUp + directUp + unknownUp;
+  int get down => proxyDown + directDown + unknownDown;
   int get proxy => proxyUp + proxyDown;
   int get direct => directUp + directDown;
-  int get total => proxy + direct;
+  int get total => proxy + direct + unknown;
 
   /// Rounded half up in integers, so a float error never decides a half.
   int get proxyPercent => total == 0 ? 0 : (proxy * 200 + total) ~/ (total * 2);
@@ -82,6 +88,8 @@ class UsageSum {
     proxyDown: proxyDown + other.proxyDown,
     directUp: directUp + other.directUp,
     directDown: directDown + other.directDown,
+    unknownUp: unknownUp + other.unknownUp,
+    unknownDown: unknownDown + other.unknownDown,
   );
 
   @override
@@ -90,10 +98,19 @@ class UsageSum {
       other.proxyUp == proxyUp &&
       other.proxyDown == proxyDown &&
       other.directUp == directUp &&
-      other.directDown == directDown;
+      other.directDown == directDown &&
+      other.unknownUp == unknownUp &&
+      other.unknownDown == unknownDown;
 
   @override
-  int get hashCode => Object.hash(proxyUp, proxyDown, directUp, directDown);
+  int get hashCode => Object.hash(
+    proxyUp,
+    proxyDown,
+    directUp,
+    directDown,
+    unknownUp,
+    unknownDown,
+  );
 
   @override
   String toString() =>

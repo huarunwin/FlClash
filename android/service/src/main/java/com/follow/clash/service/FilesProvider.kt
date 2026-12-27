@@ -143,6 +143,7 @@ internal fun isProtectedFilesProviderPath(root: File, file: File): Boolean {
     }
     val segments = file.path.removePrefix(prefix).split(File.separator)
     val firstSegment = segments.first()
+    if (GlobalState.embedded && firstSegment == "tailscale") return true
     if (firstSegment == "mitm") {
         val name = segments.getOrNull(1) ?: return false
         return segments.size == 2 &&

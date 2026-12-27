@@ -33,6 +33,7 @@ const _batchMark = 'batch';
 class UsageSample {
   const UsageSample({
     required this.slot,
+    this.dailyTotal,
     required this.app,
     required this.domain,
     required this.host,
@@ -43,6 +44,7 @@ class UsageSample {
   });
 
   final DateTime slot;
+  final int? dailyTotal;
   final String app;
   final String domain;
   final String host;
@@ -162,14 +164,14 @@ class UsageDatabase extends _$UsageDatabase {
 
   int _add(Batch writes, UsageSample sample) {
     final time = sample.slot.toLocal();
-    final day = usageDay(time);
+    final day = sample.dailyTotal ?? usageDay(time);
     final up = Constant(sample.up);
     final down = Constant(sample.down);
     writes.insert(
       usageHours,
       UsageHoursCompanion.insert(
         day: day,
-        hour: time.hour,
+        hour: sample.dailyTotal == null ? time.hour : -1,
         direct: sample.direct,
         up: sample.up,
         down: sample.down,
@@ -179,6 +181,7 @@ class UsageDatabase extends _$UsageDatabase {
             UsageHoursCompanion.custom(up: old.up + up, down: old.down + down),
       ),
     );
+    if (sample.dailyTotal != null) return day;
     writes.insert(
       usageRecords,
       UsageRecordsCompanion.insert(
@@ -208,8 +211,22 @@ class UsageDatabase extends _$UsageDatabase {
     return _hourSums(usageHours.hour, usageHours.day.equals(day));
   }
 
-  Future<Map<int, UsageSum>> days(int from, int to) {
-    return _hourSums(usageHours.day, usageHours.day.isBetweenValues(from, to));
+  Future<Map<int, UsageSum>> days(int from, int to) async {
+    final where = usageHours.day.isBetweenValues(from, to);
+    if (!isEmbedded) return _hourSums(usageHours.day, where);
+    final days = await _hourSums(
+      usageHours.day,
+      where & usageHours.hour.isBiggerOrEqualValue(0),
+    );
+    final totals = await (select(
+      usageHours,
+    )..where((t) => where & t.hour.equals(-1))).get();
+    for (final row in totals) {
+      days[row.day] =
+          (days[row.day] ?? const UsageSum()) +
+          UsageSum(unknownUp: row.up, unknownDown: row.down);
+    }
+    return days;
   }
 
   Future<Map<int, UsageSum>> _hourSums(

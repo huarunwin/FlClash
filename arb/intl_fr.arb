@@ -10,6 +10,7 @@
   "tools": "Outils",
   "logs": "Journaux",
   "resources": "Ressources",
+  "usageDailyOnly": "Enregistrer uniquement les totaux quotidiens",
   "usageDay": "Jour",
   "usageWeek": "Semaine",
   "usageMonth": "Mois",

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import java.io.File
+import java.util.Calendar
 
 // The Core's SLOT_SECONDS.
 internal const val USAGE_SLOT_MILLIS = 15 * 60_000L
@@ -49,6 +50,7 @@ internal class UsageSpool(
 
     // Written holding both locks, by the step that carries a switch out.
     private var enabled = false
+    @Volatile private var dailyOnly = false
 
     private val writes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -57,14 +59,14 @@ internal class UsageSpool(
     // Called on the main thread in the order the switch commands arrive, so no I/O here.
     // A switch still queued with its answer given has failed with the head: a new one replaces it
     // behind a head that may be running, so no failure is handed out twice and the queue holds two.
-    fun accept(on: Boolean): Deferred<Unit> = synchronized(switches) {
+    fun accept(on: Boolean, totals: Boolean = false): Deferred<Unit> = synchronized(switches) {
         val last = switches.lastOrNull()
         when {
-            last != null && last.on == on && !last.done.isCompleted -> last.done
-            last == null && on == enabled -> CompletableDeferred(Unit)
+            last != null && last.on == on && last.totals == totals && !last.done.isCompleted -> last.done
+            last == null && on == enabled && dailyOnly == totals -> CompletableDeferred(Unit)
             else -> {
                 if (switches.size > 1 && last?.done?.isCompleted == true) switches.removeLast()
-                Switch(on).also(switches::addLast).done
+                Switch(on, totals).also(switches::addLast).done
             }
         }
     }
@@ -100,7 +102,7 @@ internal class UsageSpool(
         synchronized(switches) {
             if (switches.isEmpty() && enabled) {
                 enabled = false
-                switches.addLast(Switch(true))
+                switches.addLast(Switch(true, dailyOnly))
             }
         }
         stop()
@@ -114,7 +116,9 @@ internal class UsageSpool(
         while (true) {
             val next = synchronized(switches) { switches.firstOrNull() } ?: return opened
             try {
-                if (next.on) keepIfRoom() else close()
+                if (!next.on || dailyOnly != next.totals) close()
+                dailyOnly = next.totals
+                if (next.on) keepIfRoom()
             } catch (error: Throwable) {
                 synchronized(switches) { switches.toList() }.forEach { it.done.completeExceptionally(error) }
                 throw error
@@ -158,7 +162,7 @@ internal class UsageSpool(
 
     private fun keep(batch: UsageBatch) {
         if (batch.id != lastKept) {
-            add(batch)
+            add(if (dailyOnly) batch.summarized() else batch)
             lastKept = batch.id
             writes.tryEmit(Unit)
         }
@@ -197,7 +201,7 @@ internal class UsageSpool(
 
     private class Unlisted(val file: File, val quarter: Long)
 
-    private class Switch(val on: Boolean) {
+    private class Switch(val on: Boolean, val totals: Boolean) {
         val done = CompletableDeferred<Unit>()
     }
 
@@ -227,4 +231,22 @@ private fun merged(file: String, batch: String): String {
     }
     result.add("entries", JsonArray().apply { sums.values.forEach { add(it) } })
     return result.toString()
+}
+
+private fun UsageBatch.summarized(): UsageBatch {
+    val clock = Calendar.getInstance()
+    val totals = linkedMapOf<Int, JsonObject>()
+    val batch = JsonParser.parseString(json).asJsonObject
+    for (item in batch.getAsJsonArray("entries")) {
+        val entry = item.asJsonObject
+        clock.timeInMillis = entry["slot"].asLong
+        val day = clock[Calendar.YEAR] * 10000 + (clock[Calendar.MONTH] + 1) * 100 + clock[Calendar.DAY_OF_MONTH]
+        val total = totals.getOrPut(day) { JsonObject().apply { addProperty("day", day) } }
+        for (key in BYTE_COUNTS) total.addProperty(key, (total[key]?.asLong ?: 0L) + entry[key].asLong)
+    }
+    val result = JsonObject().apply {
+        addProperty("id", id)
+        add("entries", JsonArray().apply { totals.values.forEach { add(it) } })
+    }
+    return UsageBatch(result.toString(), takenAtMillis)
 }

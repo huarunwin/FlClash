@@ -94,7 +94,16 @@ internal fun replayOf(start: StoredState, secrets: PlatformSecrets): JsonObject 
 }
 
 val Application.usageRecording: Boolean
-    get() = usageRecordingFrom(runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}config", null) }.getOrNull())
+    get() = savedUsageConfig?.let(::usageRecordingFrom) ?: !GlobalState.embedded
+
+private val Application.savedUsageConfig: String?
+    get() = runCatching { flutterPreferences.getString("${GlobalState.preferencePrefix}config", null) }.getOrNull()
+
+val Application.dailyUsageOnly: Boolean
+    get() = GlobalState.embedded && runCatching {
+        JsonParser.parseString(savedUsageConfig).asJsonObject.getAsJsonObject("appSettingProps")
+            ?.get("usageDailyOnly")?.asBoolean == true
+    }.getOrDefault(true)
 
 internal fun usageRecordingFrom(config: String?): Boolean = runCatching {
     JsonParser.parseString(config).asJsonObject.getAsJsonObject("appSettingProps")?.get("trafficStatistics")?.asBoolean

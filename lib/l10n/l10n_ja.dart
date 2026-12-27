@@ -42,6 +42,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resources => 'リソース';
 
   @override
+  String get usageDailyOnly => '日別の合計のみ記録';
+
+  @override
   String get usageDay => '日';
 
   @override

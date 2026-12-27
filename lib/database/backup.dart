@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
@@ -113,14 +114,20 @@ Future<void> _backupTask(BackupArchiveRequest request) {
 }
 
 Future<MigrationData> restoreTask(RestoreArchiveRequest request) {
-  return compute(_restoreTask, request);
+  return compute(_restoreTask, (request, embeddedHost?.decodeLegacyArchive));
 }
 
-Future<MigrationData> _restoreTask(RestoreArchiveRequest request) {
+typedef HostArchiveDecoder = Map<String, String> Function(Map<String, dynamic>);
+
+Future<MigrationData> _restoreTask(
+  (RestoreArchiveRequest, HostArchiveDecoder?) input,
+) {
+  final (request, convert) = input;
   return readBackupArchive(
     archivePath: request.archivePath,
     stagingDirPath: request.stagingDirPath,
     includeIconSets: request.includeIconSets,
+    convert: convert,
   );
 }
 
@@ -172,7 +179,19 @@ Future<MigrationData> readBackupArchive({
   required String archivePath,
   required String stagingDirPath,
   bool includeIconSets = true,
+  HostArchiveDecoder? convert,
 }) async {
+  final archive = File(archivePath);
+  if (convert != null &&
+      await archive.length() > 0 &&
+      await archive.length() <= 24 * 1024 * 1024 &&
+      (await archive.openRead(0, 1).first).first != 0x50) {
+    final raw = _decodeConfig(await archive.readAsString());
+    if (raw['itemsVersion'] != 1) {
+      throw const BackupException(BackupFailure.invalid);
+    }
+    return _hostBackup(raw, convert, stagingDirPath);
+  }
   await _extract(archivePath, stagingDirPath);
   final configFile = File(join(stagingDirPath, configJsonName));
   if (!await configFile.exists()) {
@@ -187,6 +206,9 @@ Future<MigrationData> readBackupArchive({
     throw const BackupException(BackupFailure.newerVersion);
   }
   if (version == 0) {
+    if (convert != null && configMap['huarunwin'] is Map) {
+      return _hostBackup(configMap, convert, stagingDirPath);
+    }
     return migrateLegacyConfig(
       configMap: configMap,
       sourcePath: stagingDirPath,
@@ -373,5 +395,37 @@ Future<int> _readSchemaVersion(File databaseFile) async {
     return ByteData.sublistView(header).getInt32(60);
   } finally {
     await handle.close();
+  }
+}
+
+Future<MigrationData> _hostBackup(
+  Map<String, Object?> config,
+  HostArchiveDecoder convert,
+  String staging,
+) async {
+  try {
+    final files = convert(config);
+    final mapped = _decodeConfig(files.remove(configJsonName)!);
+    final profiles = mapped['profiles'] as List;
+    if (profiles.isEmpty) throw const FormatException();
+    final seen = <String>{};
+    for (final row in profiles) {
+      final id = row['id'] as String;
+      if (!seen.add(id)) throw const FormatException();
+      final entry = BackupEntries.profile(id);
+      final target = File(_stagedEntryPath(staging, entry)!);
+      if (files[entry] case final text?) {
+        await target.parent.create(recursive: true);
+        await target.writeAsString(text);
+      }
+      if (!await target.exists()) throw const FormatException();
+    }
+    return await migrateLegacyConfig(
+      configMap: mapped,
+      sourcePath: staging,
+      targetPath: staging,
+    );
+  } catch (_) {
+    throw const BackupException(BackupFailure.invalid);
   }
 }

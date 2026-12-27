@@ -2,6 +2,7 @@ part of '../state.dart';
 
 @riverpod
 ConfigPatch updateParams(Ref ref) {
+  final profile = _embeddedOverrides(ref);
   final authentication = ref.watch(
     networkSettingProvider.select((state) => state.authentication),
   );
@@ -18,7 +19,7 @@ ConfigPatch updateParams(Ref ref) {
     patchClashConfigProvider.select(
       (state) => configPatchOf(
         effectiveConfigOf(
-          state,
+          state.withLegacyOverrides(profile),
           trafficStatistics: trafficStatistics,
           tunAllowed: !tunDisabled,
           developerBuild: developerBuild,
@@ -31,11 +32,19 @@ ConfigPatch updateParams(Ref ref) {
   );
 }
 
+ProfileOverrides? _embeddedOverrides(Ref ref) => isEmbedded
+    ? ref.watch(currentProfileProvider.select((profile) => profile?.overrides))
+    : null;
+
 @riverpod
 CoreOptions coreOptions(Ref ref) {
+  final profile = _embeddedOverrides(ref);
   final (:testUrl, :mitmCapture) = ref.watch(
     patchClashConfigProvider.select(
-      (state) => (testUrl: state.testUrl, mitmCapture: state.mitm.capture),
+      (state) => (
+        testUrl: state.withLegacyOverrides(profile).testUrl,
+        mitmCapture: state.mitm.capture,
+      ),
     ),
   );
   final (:checkCertificate, :delayTestTimeout) = ref.watch(
@@ -66,7 +75,9 @@ ConfigInputs configInputs(Ref ref) {
     ),
   );
   return ConfigInputs(
-    patchConfig: ref.watch(patchClashConfigProvider),
+    patchConfig: ref
+        .watch(patchClashConfigProvider)
+        .withLegacyOverrides(_embeddedOverrides(ref)),
     appendSystemDns: network.appendSystemDns,
     bypassPrivateRoute: network.bypassPrivateRoute,
     authentication: network.authentication,

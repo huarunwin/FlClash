@@ -42,6 +42,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get resources => 'Ressources';
 
   @override
+  String get usageDailyOnly => 'Enregistrer uniquement les totaux quotidiens';
+
+  @override
   String get usageDay => 'Jour';
 
   @override

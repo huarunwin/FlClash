@@ -85,6 +85,7 @@ class BackupAction extends _$BackupAction {
         .copyWith
         .tailscale(authKey: '')
         .toJson();
+    if (isEmbedded) configMap.remove('davProps');
     configMap['version'] = await preferences.getVersion();
     final archivePath = join(workDir, 'backup.zip');
     try {
@@ -154,6 +155,12 @@ class BackupAction extends _$BackupAction {
       ref,
       config.copyWith(
         davProps: config.davProps ?? ref.read(davSettingProvider),
+        appSettingProps:
+            isEmbedded && config.appSettingProps.usageDailyOnly == null
+            ? config.appSettingProps.copyWith(
+                usageDailyOnly: ref.read(appSettingProvider).usageDailyOnly,
+              )
+            : config.appSettingProps,
         // A backup carries no auth key, and another device's inbound ports
         // grant nothing on this one.
         tailscale: config.tailscale.copyWith(

@@ -57,8 +57,14 @@ class DAVClient {
   }
 
   Future<void> download(String localPath) async {
-    final bytes = await _transport.get(backupFile);
-    await io.File(localPath).safeWriteAsBytes(bytes);
+    try {
+      final bytes = await _transport.get(backupFile);
+      await io.File(localPath).safeWriteAsBytes(bytes);
+    } on DAVException catch (error) {
+      if (!isEmbedded || error.statusCode != 404) rethrow;
+      final bytes = await _transport.get('/HuarunWin/$fileName');
+      await io.File(localPath).safeWriteAsBytes(bytes);
+    }
   }
 }
 

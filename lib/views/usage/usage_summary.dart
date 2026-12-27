@@ -183,6 +183,8 @@ class UsageSplit extends StatelessWidget {
         for (final (label, value, color) in [
           (l.usageProxy, sum.proxy, context.colorScheme.primary),
           (l.direct, sum.direct, DashboardColors.of(context).series2),
+          if (sum.unknown > 0)
+            (l.unknown, sum.unknown, context.colorScheme.onSurfaceVariant),
         ])
           Expanded(
             child: FigureCard(
@@ -239,8 +241,24 @@ class UsageBar extends StatelessWidget {
             children: [
               ColoredBox(
                 color: sum.total == 0 ? track : direct,
-                child: SizedBox(height: total - lower),
+                child: SizedBox(
+                  height: sum.unknown == 0
+                      ? total - lower
+                      : (total - lower) *
+                            sum.direct /
+                            (sum.direct + sum.unknown),
+                ),
               ),
+              if (sum.unknown > 0)
+                ColoredBox(
+                  color: context.colorScheme.onSurfaceVariant,
+                  child: SizedBox(
+                    height:
+                        (total - lower) *
+                        sum.unknown /
+                        (sum.direct + sum.unknown),
+                  ),
+                ),
               ColoredBox(
                 color: proxy,
                 child: SizedBox(height: lower),
@@ -275,6 +293,7 @@ class UsageSummary extends StatelessWidget {
     super.key,
     required this.range,
     required this.bars,
+    this.dayTotal,
     required this.selected,
     required this.onSelect,
     required this.onOlder,
@@ -287,6 +306,7 @@ class UsageSummary extends StatelessWidget {
 
   final UsageRange range;
   final List<UsageSum> bars;
+  final UsageSum? dayTotal;
   final int? selected;
   final ValueChanged<int?> onSelect;
   final VoidCallback onOlder;
@@ -298,7 +318,7 @@ class UsageSummary extends StatelessWidget {
     final selected = this.selected;
     final sum = selected != null && selected < bars.length
         ? bars[selected]
-        : usageSumOf(bars);
+        : dayTotal ?? usageSumOf(bars);
     final header = _Header(
       range: range,
       selected: selected,
@@ -553,7 +573,7 @@ class _UsageRingState extends State<_UsageRing>
   late final UsageSpring _emptyBlend = UsageSpring(_targetEmpty, clamp01: true);
   double _origin = 0;
 
-  bool get _isEmpty => widget.sum.total == 0;
+  bool get _isEmpty => widget.sum.total == 0 || widget.sum.unknown > 0;
   double get _targetValue => _isEmpty ? 0 : widget.sum.proxyPercent / 100;
   double get _targetEmpty => _isEmpty ? 1 : 0;
 
@@ -624,7 +644,9 @@ class _UsageRingState extends State<_UsageRing>
       _snap();
     }
     return Semantics(
-      label: emptyTarget
+      label: widget.sum.unknown > 0
+          ? l.unknown
+          : emptyTarget
           ? l.usageNoTraffic
           : l.usageProxyShare(widget.sum.proxyPercent),
       excludeSemantics: true,

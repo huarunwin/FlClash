@@ -51,8 +51,13 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
       }
     });
     ref.listenManual(
-      appSettingProvider.select((state) => state.trafficStatistics),
-      (_, next) => _setUsageRecording(next),
+      appSettingProvider.select(
+        (state) => (
+          state.trafficStatistics,
+          isEmbedded && state.usageDailyOnly == true,
+        ),
+      ),
+      (_, next) => _setUsageRecording(next.$1, next.$2),
       fireImmediately: true,
     );
     ref.read(setupActionProvider.notifier).observeService();
@@ -61,8 +66,8 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
   }
 
   /// What a close kept is stored once the service has answered it.
-  void _setUsageRecording(bool on) {
-    service?.setUsageRecording(on).then(
+  void _setUsageRecording(bool on, bool dailyOnly) {
+    service?.setUsageRecording(on, dailyOnly: dailyOnly).then(
       (_) {
         if (mounted) {
           ref.read(usageActionProvider.notifier).collect();

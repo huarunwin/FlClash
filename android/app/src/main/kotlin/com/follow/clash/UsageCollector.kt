@@ -75,7 +75,7 @@ internal class UsageCollector(
 
         fun launch() {
             val application = GlobalState.application
-            spool.accept(application.usageRecording)
+            spool.accept(application.usageRecording, application.dailyUsageOnly)
             UsageCollector(spool, ServiceState.runState, application.screenOn(), log = GlobalState::log)
                 .start(GlobalState + Dispatchers.IO)
         }
