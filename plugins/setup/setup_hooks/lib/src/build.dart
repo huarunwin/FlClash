@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'artifact_set.dart';
 import 'build_cache.dart';
 import 'dist.dart';
+import 'embedded.dart';
 import 'fingerprint.dart';
 import 'options.dart';
 import 'rust_builder.dart';
@@ -18,12 +19,14 @@ class BuildRequest {
     required this.rootDir,
     required this.target,
     this.harnessDir,
+    this.embeddedCa,
   });
 
   final String rootDir;
   final Target target;
 
   final String? harnessDir;
+  final String? embeddedCa;
 }
 
 class BuildReport {
@@ -60,13 +63,18 @@ Future<BuildReport> buildPlatform(BuildRequest request) async {
   };
 
   return cache.locked(target.key, () async {
+    final embedded = request.embeddedCa;
+    final workspace = embedded == null
+        ? null
+        : prepareEmbeddedCore(rootDir, config, embedded, target.key);
     final dist = await runDist(
       rootDir: rootDir,
-      config: config,
+      config: workspace?.config ?? config,
       target: target,
     );
     final configFile = p.join(rootDir, 'build_config.yaml');
     final inputs = {
+      ...?workspace?.inputs,
       ...dist.manifest.files,
       ...harnessInputs,
       if (File(configFile).existsSync()) configFile,

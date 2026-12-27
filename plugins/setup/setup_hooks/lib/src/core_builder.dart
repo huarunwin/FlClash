@@ -113,6 +113,7 @@ final class CoreBuilder implements Builder {
       rootDir: rootDir,
       harnessDir: p.join(p.fromUri(input.packageRoot), 'setup_hooks'),
       target: target,
+      embeddedCa: input.userDefines['embedded_ca'] as String?,
     );
   }
 

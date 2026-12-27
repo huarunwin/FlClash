@@ -6,6 +6,11 @@ import 'package:setup_hooks/setup_hooks.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
+    if (input.userDefines['embedded'] == true &&
+        (!input.config.buildCodeAssets ||
+            input.config.code.targetOS == OS.iOS)) {
+      return;
+    }
     if (input.userDefines['android_only'] == true &&
         (!input.config.buildCodeAssets ||
             input.config.code.targetOS != OS.android)) {
