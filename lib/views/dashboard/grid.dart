@@ -1,7 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flclash_embed/dashboard.dart' as embed;
 import 'package:flutter/widgets.dart';
 
 import 'layout.dart';
@@ -101,54 +100,21 @@ extension DashboardWidgetGrid on DashboardWidget {
   }
 }
 
-/// The rows of the two column grid. A card that fills half a row sits beside
-/// the earlier one still without a partner, whatever rows lie between.
 List<List<DashboardWidget>> dashboardFlowRows(
   Iterable<DashboardWidget> widgets,
-) {
-  final rows = <List<DashboardWidget>>[];
-  List<DashboardWidget>? unpaired;
-  for (final widget in widgets) {
-    if (widget.fillsRow) {
-      rows.add([widget]);
-    } else if (unpaired != null) {
-      unpaired.add(widget);
-      unpaired = null;
-    } else {
-      rows.add(unpaired = [widget]);
-    }
-  }
-  return rows;
-}
+) => embed.dashboardFlowRows(widgets, (widget) => widget.fillsRow);
 
-/// Where the saved cards go, measured from the start edge: one column of
-/// them, or the rows of [dashboardFlowRows], each as tall as its tallest card.
 ({Map<DashboardWidget, Rect> rects, double height}) dashboardFlowLayout(
   Iterable<DashboardWidget> widgets, {
   required double width,
   required double gap,
   required bool twoColumns,
   required double Function(DashboardWidget widget) heightOf,
-}) {
-  final rects = <DashboardWidget, Rect>{};
-  final half = (width - gap) / 2;
-  final rows = twoColumns
-      ? dashboardFlowRows(widgets)
-      : [
-          for (final widget in widgets) [widget],
-        ];
-  var top = 0.0;
-  for (final row in rows) {
-    final height = row.map(heightOf).reduce(math.max);
-    if (!twoColumns || row.first.fillsRow) {
-      rects[row.single] = Rect.fromLTWH(0, top, width, height);
-    } else {
-      rects[row.first] = Rect.fromLTWH(0, top, half, height);
-      if (row.length == 2) {
-        rects[row.last] = Rect.fromLTWH(half + gap, top, half, height);
-      }
-    }
-    top += height + gap;
-  }
-  return (rects: rects, height: math.max(0, top - gap));
-}
+}) => embed.dashboardFlowLayout(
+  widgets,
+  fillsRow: (widget) => widget.fillsRow,
+  width: width,
+  gap: gap,
+  twoColumns: twoColumns,
+  heightOf: heightOf,
+);
