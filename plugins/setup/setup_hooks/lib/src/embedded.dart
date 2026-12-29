@@ -66,7 +66,7 @@ const _expectedCa =
     config: BuildConfig(
       concordDir: relative,
       coreBundleId: 'win.huarun.huarunwin.core',
-      productName: config.productName,
+      productName: '华润赢',
       helperDir: config.helperDir,
     ),
     inputs: inputs,

@@ -161,9 +161,14 @@ fn quoted_unit_argument(path: &Path) -> String {
 }
 
 fn unit_contents(executable: &Path, owner: Owner) -> String {
+    let description = if unit_name() == "huarunwin-proxy.service" {
+        "华润赢代理辅助服务"
+    } else {
+        "FlClash Helper starts the FlClash Core with the privileges TUN mode needs."
+    };
     format!(
         "[Unit]\n\
-         Description=FlClash Helper starts the FlClash Core with the privileges TUN mode needs.\n\
+         Description={description}\n\
          After=nftables.service iptables.service\n\
          StartLimitIntervalSec=60\n\
          StartLimitBurst=5\n\

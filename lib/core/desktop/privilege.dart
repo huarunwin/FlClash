@@ -338,7 +338,7 @@ Future<AuthorizeCode> registerHelperService(
         logLevel: LogLevel.warning,
       );
       dialogs.showBanner(
-        currentAppLocalizations.helperCorruptTip,
+        currentAppLocalizations.activeHelperCorruptTip,
         level: BannerLevel.error,
       );
       return AuthorizeCode.error;

@@ -36,7 +36,7 @@ MitmHostChange? mitmHostChangeOf(
   }
   return (
     title: appLocalizations.mitmDecryptHost,
-    tip: appLocalizations.mitmDecryptHostTip(host),
+    tip: appLocalizations.activeMitmDecryptHostTip(host),
     update: (mitm) => mitm.decryptingHost(host),
   );
 }

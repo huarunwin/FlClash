@@ -114,7 +114,7 @@ Future<bool> answerMitmModule(WidgetRef ref, MitmModule module) async {
             if (read == null) appLocalizations.mitmModuleUnreadableRisk,
             if (scripts) appLocalizations.mitmScriptRisk,
             if (sources.isNotEmpty)
-              appLocalizations.mitmClientSourceRisk(sources.join(', ')),
+              appLocalizations.activeMitmClientSourceRisk(sources.join(', ')),
             if (changes.isNotEmpty)
               [
                 appLocalizations.mitmNetworkRisk,

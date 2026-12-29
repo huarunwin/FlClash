@@ -13,6 +13,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:path/path.dart';
 
 import 'app_localizations.dart';
+import 'embedding.dart';
 import 'exception.dart';
 import 'file.dart';
 import 'linux_elevation.dart';
@@ -22,7 +23,8 @@ import 'system.dart';
 /// The name of the leaf the Core signs for a trust store to verify.
 const mitmCheckHost = 'mitm-check.flclash.invalid';
 
-const mitmCertificateFileName = 'FlClash CA.crt';
+String get mitmCertificateFileName =>
+    isEmbedded ? 'HuarunWin-CA.crt' : 'FlClash CA.crt';
 
 /// Named by the CA, so that a renewed one saved beside it is told apart.
 String mitmSavedFileName(MitmCertificate ca) => '${ca.subject}.crt';
@@ -377,7 +379,29 @@ class LinuxMitmTrustStore implements MitmTrustStore {
   final Future<String?> Function(String path) readFile;
   final Future<List<String>> Function(String path) listDirectory;
 
-  static const nickname = 'FlClash MITM CA';
+  static String get nickname =>
+      isEmbedded ? 'HuarunWin Proxy CA' : 'FlClash MITM CA';
+
+  static const _checkOwner = r'''name=huarunwin-proxy-ca.crt
+expected=$1
+if [ "$#" -eq 2 ]; then expected=$2; fi
+check_owner() {
+  [ -n "$expected" ] || exit 4
+  [ ! -L "$1" ] || exit 4
+  [ -f "$1" ] || return 0
+  found=$(openssl x509 -in "$1" -noout -sha256 -fingerprint) || exit 4
+  found=$(printf '%s' "$found" | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+  [ "$found" = "$expected" ] || exit 4
+}
+''';
+
+  static const _standalone = r'''
+name=flclash-mitm-ca.crt
+check_owner() { :; }
+''';
+
+  static String _script(String body) =>
+      (isEmbedded ? _checkOwner : _standalone) + body;
 
   /// Where Go's crypto/x509 looks, which covers what most programs read.
   static const bundles = [
@@ -393,48 +417,54 @@ class LinuxMitmTrustStore implements MitmTrustStore {
   /// and refreshes the bundle, as one elevated step with the path as $1.
   /// openSUSE also has the Debian directory, which its tool ignores, so the
   /// Debian layout is tried last.
-  static const installScript = r'''
+  static String get installScript => _script(r'''
 set -e
-name=flclash-mitm-ca.crt
 if [ -d /etc/pki/ca-trust/source/anchors ] && command -v update-ca-trust >/dev/null; then
+  check_owner "/etc/pki/ca-trust/source/anchors/$name"
   install -m 0644 "$1" "/etc/pki/ca-trust/source/anchors/$name"
   update-ca-trust extract
 elif [ -d /etc/ca-certificates/trust-source/anchors ] && command -v update-ca-trust >/dev/null; then
+  check_owner "/etc/ca-certificates/trust-source/anchors/$name"
   install -m 0644 "$1" "/etc/ca-certificates/trust-source/anchors/$name"
   update-ca-trust extract
 elif [ -d /etc/pki/trust/anchors ] && command -v update-ca-certificates >/dev/null; then
+  check_owner "/etc/pki/trust/anchors/$name"
   install -m 0644 "$1" "/etc/pki/trust/anchors/$name"
   update-ca-certificates
 elif [ -d /usr/local/share/ca-certificates ] && command -v update-ca-certificates >/dev/null; then
+  check_owner "/usr/local/share/ca-certificates/$name"
   install -m 0644 "$1" "/usr/local/share/ca-certificates/$name"
   update-ca-certificates
 else
   echo "no supported trust store" >&2
   exit 3
 fi
-''';
+''');
 
   /// Undoes [installScript], choosing the trust tool the same way.
-  static const removeScript = r'''
+  static String get removeScript => _script(r'''
 set -e
-name=flclash-mitm-ca.crt
 if [ -d /etc/pki/ca-trust/source/anchors ] && command -v update-ca-trust >/dev/null; then
+  check_owner "/etc/pki/ca-trust/source/anchors/$name"
   rm -f "/etc/pki/ca-trust/source/anchors/$name"
   update-ca-trust extract
 elif [ -d /etc/ca-certificates/trust-source/anchors ] && command -v update-ca-trust >/dev/null; then
+  check_owner "/etc/ca-certificates/trust-source/anchors/$name"
   rm -f "/etc/ca-certificates/trust-source/anchors/$name"
   update-ca-trust extract
 elif [ -d /etc/pki/trust/anchors ] && command -v update-ca-certificates >/dev/null; then
+  check_owner "/etc/pki/trust/anchors/$name"
   rm -f "/etc/pki/trust/anchors/$name"
   update-ca-certificates
 elif [ -d /usr/local/share/ca-certificates ] && command -v update-ca-certificates >/dev/null; then
+  check_owner "/usr/local/share/ca-certificates/$name"
   rm -f "/usr/local/share/ca-certificates/$name"
   update-ca-certificates
 else
   echo "no supported trust store" >&2
   exit 3
 fi
-''';
+''');
 
   static Future<String?> _readFile(String path) async {
     try {
@@ -607,7 +637,14 @@ fi
   @override
   Future<MitmInstallOutcome> install(MitmCertificate ca) async {
     await _withTempFile(writeTemp, ca.pem, (path) async {
-      if (!await elevate(['/bin/sh', '-c', installScript, 'flclash', path])) {
+      if (!await elevate([
+        '/bin/sh',
+        '-c',
+        installScript,
+        isEmbedded ? 'proxy-ca' : 'flclash',
+        path,
+        if (isEmbedded) mitmSha256Hex(ca).toLowerCase(),
+      ])) {
         throw MessageException(currentAppLocalizations.mitmSystemStoreFailed);
       }
       final certutil = _findExecutable('certutil');
@@ -623,7 +660,18 @@ fi
         return;
       }
       for (final database in databases.keys) {
-        await run(certutil, ['-d', 'sql:$database', '-D', '-n', nickname]);
+        if (!isEmbedded || await _inDatabase(certutil, database, ca)) {
+          await run(certutil, ['-d', 'sql:$database', '-D', '-n', nickname]);
+        } else if ((await run(certutil, [
+              '-d',
+              'sql:$database',
+              '-L',
+              '-n',
+              nickname,
+            ])).exitCode ==
+            0) {
+          throw MessageException(currentAppLocalizations.mitmSystemStoreFailed);
+        }
         await _runChecked(run, certutil, [
           '-d',
           'sql:$database',
@@ -644,7 +692,13 @@ fi
   Future<MitmRemoveOutcome> remove(MitmCertificate ca) async {
     var removed = await _removeFromDatabases(ca);
     if (await inSystemBundle(ca) &&
-        !await elevate(['/bin/sh', '-c', removeScript, 'flclash'])) {
+        !await elevate([
+          '/bin/sh',
+          '-c',
+          removeScript,
+          isEmbedded ? 'proxy-ca' : 'flclash',
+          if (isEmbedded) mitmSha256Hex(ca).toLowerCase(),
+        ])) {
       removed = false;
     }
     return removed ? MitmRemoveOutcome.removed : MitmRemoveOutcome.failed;

@@ -42,7 +42,7 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
         title: appLocalizations.locationPermissionRequired,
         message: TextSpan(
           style: AppTextStyle.subheadline.of(context),
-          text: appLocalizations.locationPermissionGuide(appName),
+          text: appLocalizations.locationPermissionGuide(displayAppName),
         ),
       );
     } else if (_isAndroid) {

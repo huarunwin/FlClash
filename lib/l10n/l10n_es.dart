@@ -5488,4 +5488,122 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'No generado';
+
+  @override
+  String get proxyModuleLabel => 'Módulo proxy';
+
+  @override
+  String get importLegacyBackup => 'Importar copia anterior de WebDAV';
+
+  @override
+  String hostCoreBlocked(Object hostName) {
+    return 'Windows bloqueó FlClashCore.exe de $hostName. Comprueba el origen de la instalación y contacta con el administrador.';
+  }
+
+  @override
+  String hostSendFromPhonePermissionDenied(Object hostName) {
+    return 'Para recibir un enlace desde el teléfono, $hostName necesita el permiso Dispositivos cercanos, que le da acceso a la red local. Actívalo en los ajustes de la aplicación.';
+  }
+
+  @override
+  String hostSendFromPhonePageTitle(Object hostName) {
+    return 'Enviar un enlace a $hostName';
+  }
+
+  @override
+  String hostShareQrcodeTip(Object hostName) {
+    return 'Escanea con $hostName en otro dispositivo para importar este perfil.';
+  }
+
+  @override
+  String hostHelperCorruptTip(Object hostName) {
+    return 'El servicio auxiliar (Helper) no está disponible; no se puede activar el modo TUN. Reinstala $hostName para restaurarlo.';
+  }
+
+  @override
+  String hostHelperInsecureDirTip(Object helperName) {
+    return 'La carpeta a la que se copia el Helper ($helperName en Program Files) puede ser modificada por otras cuentas, por lo que no se puede registrar el servicio Helper. Revisa los permisos de esa carpeta e inténtalo de nuevo.';
+  }
+
+  @override
+  String hostInitFailedTip(Object hostName) {
+    return '$hostName encontró un error al iniciarse y no puede continuar. Copia los detalles para informar del problema. Si sigue ocurriendo, borrar los datos suele permitir que la app vuelva a iniciarse.';
+  }
+
+  @override
+  String hostMitmEnableTip(Object hostName) {
+    return '$hostName podrá leer todo lo que se envíe a los hosts descifrados, incluidas cookies y contraseñas. Actívalo solo para los hosts que quieras reescribir.';
+  }
+
+  @override
+  String hostRegenerateCertificateTip(Object hostName) {
+    return 'El nuevo certificado sustituye al actual, que $hostName quita de las raíces de confianza de este dispositivo cuando puede. Cada otro dispositivo que confía en el actual tiene que instalar el nuevo.';
+  }
+
+  @override
+  String hostMitmInstallSystemCaTip(Object certificateModule) {
+    return 'Se detectó root: el certificado se añadirá a los certificados de confianza del sistema como el módulo de Magisk, KernelSU o APatch «$certificateModule». Todas las apps del dispositivo confiarán en él, y quien tenga su clave privada podrá descifrar el tráfico HTTPS del dispositivo. Para deshacerlo, regenera el certificado o quita el módulo en el gestor de root y reinicia. Si se deniega root, se instalará como certificado de usuario.';
+  }
+
+  @override
+  String hostMitmOldSystemCertificateLeftTip(
+    Object name,
+    Object hostName,
+    Object certificateModule,
+  ) {
+    return 'El certificado antiguo, $name, sigue entre los certificados de confianza del sistema. Permite el acceso root a $hostName en tu gestor de root y vuelve a generarlo, o elimina allí el módulo «$certificateModule» y reinicia.';
+  }
+
+  @override
+  String hostMitmRemoveSystemCertificateTip(
+    Object certificateModule,
+    Object hostName,
+  ) {
+    return 'El módulo root «$certificateModule» añadió el certificado al sistema. Permite el acceso root a $hostName en tu gestor de root y vuelve a intentarlo, o elimina allí el módulo y reinicia.';
+  }
+
+  @override
+  String hostMitmDecryptHostTip(Object host, Object hostName) {
+    return '¿Añadir $host a la lista de nombres de host? $hostName podrá leer lo que se le envíe, incluidas cookies y contraseñas.';
+  }
+
+  @override
+  String hostMitmClientSourceRisk(Object addresses, Object hostName) {
+    return 'Solo descifra el tráfico de estos clientes: $addresses. Con TUN activado, las apps de este dispositivo llegan desde la dirección de TUN, así que pueden quedar fuera.';
+  }
+
+  @override
+  String hostMitmSkipDeviceRule(Object hostName) {
+    return 'Esta regla necesita datos del dispositivo o de la red que $hostName no puede leer';
+  }
+
+  @override
+  String hostMitmSkipManagedCa(Object hostName) {
+    return '$hostName gestiona el certificado de la CA; un módulo no puede cambiarlo';
+  }
+
+  @override
+  String hostMitmSkipAppOnly(Object hostName) {
+    return 'Es una función propia de la app original que $hostName no tiene';
+  }
+
+  @override
+  String hostMitmSkipReflect(Object hostName) {
+    return '$hostName no puede devolver los paquetes a su remitente';
+  }
+
+  @override
+  String hostTailnetStartHint(Object hostName) {
+    return 'Tailscale se conectará automáticamente cuando se inicie el servicio de $hostName.';
+  }
+
+  @override
+  String hostTailnetSuspendedDesc(Object hostName) {
+    return 'Tailscale se conectará automáticamente cuando $hostName deje de estar suspendido.';
+  }
+
+  @override
+  String hostMitmNoCertificateTip(Object hostName) {
+    return 'Descifrar HTTPS requiere un certificado raíz que $hostName genera en este dispositivo.';
+  }
 }

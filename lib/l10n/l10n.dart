@@ -9518,6 +9518,151 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not generated'**
   String get mitmTrustNotGenerated;
+
+  /// No description provided for @proxyModuleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy module'**
+  String get proxyModuleLabel;
+
+  /// No description provided for @importLegacyBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import previous WebDAV backup'**
+  String get importLegacyBackup;
+
+  /// No description provided for @hostCoreBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows blocked FlClashCore.exe for {hostName}. Check the source of the installation and contact your administrator.'**
+  String hostCoreBlocked(Object hostName);
+
+  /// No description provided for @hostSendFromPhonePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets {hostName} reach the local network. Turn it on in the app\'s settings.'**
+  String hostSendFromPhonePermissionDenied(Object hostName);
+
+  /// No description provided for @hostSendFromPhonePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a link to {hostName}'**
+  String hostSendFromPhonePageTitle(Object hostName);
+
+  /// No description provided for @hostShareQrcodeTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with {hostName} on another device to import this profile.'**
+  String hostShareQrcodeTip(Object hostName);
+
+  /// No description provided for @hostHelperCorruptTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall {hostName} to restore it.'**
+  String hostHelperCorruptTip(Object hostName);
+
+  /// No description provided for @hostHelperInsecureDirTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder the Helper is copied to ({helperName} under Program Files) can be modified by other accounts, so the Helper service cannot be registered. Check that folder\'s permissions and try again.'**
+  String hostHelperInsecureDirTip(Object helperName);
+
+  /// No description provided for @hostInitFailedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'{hostName} ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
+  String hostInitFailedTip(Object hostName);
+
+  /// No description provided for @hostMitmEnableTip.
+  ///
+  /// In en, this message translates to:
+  /// **'{hostName} will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
+  String hostMitmEnableTip(Object hostName);
+
+  /// No description provided for @hostRegenerateCertificateTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The new certificate replaces the current one, which {hostName} takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
+  String hostRegenerateCertificateTip(Object hostName);
+
+  /// No description provided for @hostMitmInstallSystemCaTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Root was found, so the certificate goes into the system\'s trusted certificates as a {certificateModule} module for Magisk, KernelSU or APatch. Every app on this device will then trust it, and anyone holding its private key could decrypt this device\'s HTTPS traffic. To undo it, regenerate the certificate or remove the module in the root manager and restart. If root is denied, it is installed as a user certificate instead.'**
+  String hostMitmInstallSystemCaTip(Object certificateModule);
+
+  /// No description provided for @hostMitmOldSystemCertificateLeftTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow {hostName} root access in your root manager and regenerate, or remove the {certificateModule} module there and restart.'**
+  String hostMitmOldSystemCertificateLeftTip(
+    Object name,
+    Object hostName,
+    Object certificateModule,
+  );
+
+  /// No description provided for @hostMitmRemoveSystemCertificateTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The {certificateModule} root module added the certificate to the system. Allow {hostName} root access in your root manager and try again, or remove the module there and restart.'**
+  String hostMitmRemoveSystemCertificateTip(
+    Object certificateModule,
+    Object hostName,
+  );
+
+  /// No description provided for @hostMitmDecryptHostTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {host} to the hostname list? {hostName} can then read what is sent to it, cookies and passwords included.'**
+  String hostMitmDecryptHostTip(Object host, Object hostName);
+
+  /// No description provided for @hostMitmClientSourceRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach {hostName} from the TUN\'s address, so they may be left out.'**
+  String hostMitmClientSourceRisk(Object addresses, Object hostName);
+
+  /// No description provided for @hostMitmSkipDeviceRule.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule needs device or network details {hostName} cannot read'**
+  String hostMitmSkipDeviceRule(Object hostName);
+
+  /// No description provided for @hostMitmSkipManagedCa.
+  ///
+  /// In en, this message translates to:
+  /// **'{hostName} manages the CA certificate; a module cannot change it'**
+  String hostMitmSkipManagedCa(Object hostName);
+
+  /// No description provided for @hostMitmSkipAppOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'A feature of the app this was written for that {hostName} does not have'**
+  String hostMitmSkipAppOnly(Object hostName);
+
+  /// No description provided for @hostMitmSkipReflect.
+  ///
+  /// In en, this message translates to:
+  /// **'{hostName} cannot send packets back to their sender'**
+  String hostMitmSkipReflect(Object hostName);
+
+  /// No description provided for @hostTailnetStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale will connect automatically when the {hostName} service starts.'**
+  String hostTailnetStartHint(Object hostName);
+
+  /// No description provided for @hostTailnetSuspendedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale will connect automatically when {hostName} is no longer suspended.'**
+  String hostTailnetSuspendedDesc(Object hostName);
+
+  /// No description provided for @hostMitmNoCertificateTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrypting HTTPS needs a root certificate that {hostName} generates on this device.'**
+  String hostMitmNoCertificateTip(Object hostName);
 }
 
 class _AppLocalizationsDelegate

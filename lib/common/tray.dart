@@ -54,6 +54,14 @@ class AppTray implements TrayPort {
   bool _isTemplate(bool monochrome) => isMacOS && monochrome;
 
   String _trayIconDir(bool monochrome) {
+    if (isEmbedded) {
+      final dir = isWindows
+          ? 'windows'
+          : _isTemplate(monochrome)
+          ? 'macos'
+          : 'unix';
+      return '$hostTrayRoot/$dir';
+    }
     if (isWindows) {
       return 'assets/images/tray/windows';
     }
@@ -78,9 +86,8 @@ class AppTray implements TrayPort {
       (false, false, false) => 2,
       (false, false, true) => 3,
     };
-    return embeddedAsset(
-      '${_trayIconDir(monochrome)}/status_$status.$_trayIconSuffix',
-    );
+    final path = '${_trayIconDir(monochrome)}/status_$status.$_trayIconSuffix';
+    return isEmbedded ? path : embeddedAsset(path);
   }
 
   void reset() {

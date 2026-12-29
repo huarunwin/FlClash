@@ -5140,4 +5140,122 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get proxyModuleLabel => '代理模块';
+
+  @override
+  String get importLegacyBackup => '导入旧版 WebDAV 备份';
+
+  @override
+  String hostCoreBlocked(Object hostName) {
+    return 'Windows 拦截了$hostName的 FlClashCore.exe。请核对安装来源并联系管理员。';
+  }
+
+  @override
+  String hostSendFromPhonePermissionDenied(Object hostName) {
+    return '从手机接收链接需要「附近的设备」权限，$hostName 才能访问局域网。请在应用设置中开启。';
+  }
+
+  @override
+  String hostSendFromPhonePageTitle(Object hostName) {
+    return '将配置发送到$hostName';
+  }
+
+  @override
+  String hostShareQrcodeTip(Object hostName) {
+    return '使用另一台设备上的$hostName扫码即可导入此配置。';
+  }
+
+  @override
+  String hostHelperCorruptTip(Object hostName) {
+    return 'Helper 服务不可用，无法启用 TUN 模式，请重新安装 $hostName。';
+  }
+
+  @override
+  String hostHelperInsecureDirTip(Object helperName) {
+    return 'Helper 的副本目录（Program Files 下的 $helperName）可被其他账号修改，无法注册 Helper 服务。请检查该目录的权限后重试。';
+  }
+
+  @override
+  String hostInitFailedTip(Object hostName) {
+    return '$hostName代理模块启动失败，无法继续运行。可以复制错误详情用于反馈；如果问题反复出现，清除数据后通常可以重新启动。';
+  }
+
+  @override
+  String hostMitmEnableTip(Object hostName) {
+    return '开启后，$hostName 能读取发往被解密主机的全部内容，包括 Cookie 和密码。请只为需要改写的主机开启。';
+  }
+
+  @override
+  String hostRegenerateCertificateTip(Object hostName) {
+    return '新证书会替换当前证书，$hostName 会尽量把当前证书从本机信任的根证书中移除。信任当前证书的其他设备都需要安装新证书。';
+  }
+
+  @override
+  String hostMitmInstallSystemCaTip(Object certificateModule) {
+    return '检测到 root，证书将以 Magisk、KernelSU 或 APatch 模块“$certificateModule”加入系统信任的根证书。之后本机所有应用都会信任它，持有其私钥的人可以解密本机的 HTTPS 流量。如需撤销，可重新生成证书，或在 root 管理器中移除该模块并重启。若拒绝 root 授权，将改为安装用户证书。';
+  }
+
+  @override
+  String hostMitmOldSystemCertificateLeftTip(
+    Object name,
+    Object hostName,
+    Object certificateModule,
+  ) {
+    return '旧证书 $name 仍在系统信任的证书中。请在 root 管理器中允许 $hostName 使用 root 后重新生成，或在其中移除“$certificateModule”模块并重启。';
+  }
+
+  @override
+  String hostMitmRemoveSystemCertificateTip(
+    Object certificateModule,
+    Object hostName,
+  ) {
+    return '证书由 root 模块“$certificateModule”加入系统。请在 root 管理器中允许 $hostName 使用 root 后再试，或在其中移除该模块并重启手机。';
+  }
+
+  @override
+  String hostMitmDecryptHostTip(Object host, Object hostName) {
+    return '要把 $host 加入主机名列表吗？之后 $hostName 能读取发往它的内容，包括 Cookie 和密码。';
+  }
+
+  @override
+  String hostMitmClientSourceRisk(Object addresses, Object hostName) {
+    return '它只为这些客户端解密：$addresses。开启 TUN 时，本机应用经 TUN 地址连入 $hostName，可能因此不再解密。';
+  }
+
+  @override
+  String hostMitmSkipDeviceRule(Object hostName) {
+    return '这类规则依赖 $hostName 读不到的设备或网络信息';
+  }
+
+  @override
+  String hostMitmSkipManagedCa(Object hostName) {
+    return 'CA 证书由 $hostName 管理，模块不能更改';
+  }
+
+  @override
+  String hostMitmSkipAppOnly(Object hostName) {
+    return '这是原 App 独有的功能，$hostName 暂不支持';
+  }
+
+  @override
+  String hostMitmSkipReflect(Object hostName) {
+    return '$hostName 不能把数据包原路弹回';
+  }
+
+  @override
+  String hostTailnetStartHint(Object hostName) {
+    return '$hostName代理服务启动后，Tailscale 会自动连接。';
+  }
+
+  @override
+  String hostTailnetSuspendedDesc(Object hostName) {
+    return '$hostName代理服务恢复运行后，Tailscale 会自动连接。';
+  }
+
+  @override
+  String hostMitmNoCertificateTip(Object hostName) {
+    return '解密 HTTPS 需要 $hostName 在本机生成的根证书。';
+  }
 }

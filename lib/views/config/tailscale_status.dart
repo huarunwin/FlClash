@@ -217,7 +217,7 @@ class _ConnectionPrompt extends ConsumerWidget {
         context,
         scene: phase,
         label: l.notRunning,
-        description: l.tailnetStartHint,
+        description: l.activeTailnetStartHint,
       ),
       TailnetPhase.needsApproval => _prompt(
         context,
@@ -232,7 +232,7 @@ class _ConnectionPrompt extends ConsumerWidget {
         context,
         scene: TailnetPhase.idle,
         label: l.suspended,
-        description: l.tailnetSuspendedDesc,
+        description: l.activeTailnetSuspendedDesc,
       ),
       _ when snapshot.hasError || stopped => _prompt(
         context,
@@ -255,7 +255,7 @@ class _ConnectionPrompt extends ConsumerWidget {
         context,
         scene: TailnetPhase.idle,
         label: l.tailnetWaiting,
-        description: l.tailnetStartHint,
+        description: l.activeTailnetStartHint,
       ),
       _ => _prompt(
         context,

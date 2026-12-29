@@ -481,7 +481,7 @@ class GeneralView extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    '$appName ${installedVersionLabel(host.version)}',
+                    '${appLocalizations.proxyModuleLabel} · $appName ${installedVersionLabel(host.version)}',
                     style: AppTextStyle.footnote
                         .of(context)
                         .copyWith(color: context.colorScheme.onSurfaceVariant),

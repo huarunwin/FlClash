@@ -356,7 +356,9 @@ ConfigPatch configPatchOf(
   return ConfigPatch(
     tun: TunPatchArg(
       enable: config.tun.enable,
-      device: config.tun.device,
+      device: isEmbedded && config.tun.device == appName
+          ? hostIdentifier
+          : config.tun.device,
       autoRoute: true,
     ),
     allowLan: config.allowLan,

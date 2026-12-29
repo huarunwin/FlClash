@@ -42,7 +42,7 @@ class InitErrorApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       onNavigationNotification: isEmbedded ? (_) => false : null,
       debugShowCheckedModeBanner: false,
-      title: appName,
+      title: displayAppName,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       localizationsDelegates: const [
@@ -229,7 +229,7 @@ class _InitErrorScreenState extends State<InitErrorScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                appLocalizations.initFailedTip,
+                                appLocalizations.activeInitFailedTip,
                                 style: AppTextStyle.subheadline
                                     .of(context)
                                     .copyWith(

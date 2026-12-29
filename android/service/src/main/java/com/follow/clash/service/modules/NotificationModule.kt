@@ -92,7 +92,6 @@ internal class NotificationModule(
             GlobalState.NOTIFICATION_CHANNEL,
         ).apply {
             setSmallIcon(R.drawable.ic_service)
-            setContentTitle("FlClash")
             setContentIntent(intent.toPendingIntent)
             setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -110,7 +109,7 @@ internal class NotificationModule(
     private fun update(params: ExtendedNotificationParams) {
         service.startForeground(
             with(notificationBuilder) {
-                setContentTitle(params.title)
+                setContentTitle(if (GlobalState.embedded && params.title.isBlank()) "华润赢" else params.title)
                 setContentText(params.contentText)
                 clearActions()
                 if (params.showStopAction) {

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/dialog.dart';
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -57,7 +58,99 @@ class _NativeSystemProxy implements SystemProxy {
 }
 
 class _LinuxSystemProxy implements SystemProxy {
-  const _LinuxSystemProxy();
+  final _owned = <String, ({native.ProxyCommand restore, String applied})>{};
+  native.ProxyCommand? _refresh;
+
+  Future<String?> _read(native.ProxyCommand command) async {
+    final kde = command.program.startsWith('kwriteconfig');
+    final program = kde
+        ? command.program.replaceFirst('kwrite', 'kread')
+        : 'gsettings';
+    final args = kde
+        ? command.args.sublist(0, 6)
+        : ['get', ...command.args.sublist(1, 3)];
+    try {
+      final result = await runProxyProcess(program, args);
+      if (result.exitCode == 0) {
+        return utf8.decode(result.stdout as List<int>).trimRight();
+      }
+    } on ProcessException {
+      return null;
+    }
+    return null;
+  }
+
+  Future<SystemProxyFailure?> _apply(List<native.ProxyCommand> commands) async {
+    for (final command in commands) {
+      if (command.program == 'dbus-send') {
+        _refresh = command;
+        await _runProxyCommand(command, runProxyProcess);
+        continue;
+      }
+      final original = await _read(command);
+      if (original == null) {
+        if (command.optional) continue;
+        return const SystemProxyFailure('cannot read current proxy settings');
+      }
+      final prefix = command.args.sublist(0, command.args.length - 1);
+      final key = jsonEncode([command.program, ...prefix]);
+      final previous = _owned[key];
+      final failure = await _runProxyCommand(command, runProxyProcess);
+      if (failure != null) {
+        if (command.optional) continue;
+        return failure;
+      }
+      final current = await _read(command);
+      if (current == null) {
+        return const SystemProxyFailure('cannot verify proxy settings');
+      }
+      final restore = previous != null && original == previous.applied
+          ? previous.restore
+          : native.ProxyCommand(
+              program: command.program,
+              args: [...prefix, original],
+              optional: command.optional,
+            );
+      _owned[key] = (restore: restore, applied: current);
+    }
+    return null;
+  }
+
+  Future<SystemProxyFailure?> _restore() async {
+    for (final entry in _owned.values) {
+      final current = await _read(entry.restore);
+      if (current == null) {
+        return const SystemProxyFailure('cannot read current proxy settings');
+      }
+      if (current != entry.applied) {
+        _owned.clear();
+        _refresh = null;
+        return null;
+      }
+    }
+    int priority(String key) {
+      final args = _owned[key]!.restore.args;
+      return const {'mode', 'ProxyType'}.contains(args[args.length - 2])
+          ? 1
+          : 0;
+    }
+
+    final keys = _owned.keys.toList()
+      ..sort((a, b) => priority(a).compareTo(priority(b)));
+    for (final key in keys) {
+      final command = _owned[key]!.restore;
+      final failure = await _runProxyCommand(command, runProxyProcess);
+      if (failure != null) {
+        return const SystemProxyFailure('cannot restore proxy settings');
+      }
+      _owned.remove(key);
+    }
+    if (_refresh case final refresh?) {
+      await _runProxyCommand(refresh, runProxyProcess);
+    }
+    _refresh = null;
+    return null;
+  }
 
   @override
   Future<SystemProxyFailure?> start(
@@ -70,11 +163,15 @@ class _LinuxSystemProxy implements SystemProxy {
       bypassDomain: bypassDomain,
       pacScript: pacScript,
     );
+    if (isEmbedded && commands != null && commands.isNotEmpty) {
+      return _apply(commands);
+    }
     return runProxyCommands(commands, runProxyProcess);
   }
 
   @override
   Future<SystemProxyFailure?> stop() async {
+    if (isEmbedded || _owned.isNotEmpty) return _restore();
     return runEveryProxyCommand(
       await native.planStopSystemProxy(),
       runProxyProcess,
@@ -153,9 +250,7 @@ Future<SystemProxyFailure?> _runProxyCommand(
 
 final systemProxyQueue = system.isDesktop && !developerBuild
     ? SystemProxyQueue(
-        Platform.isLinux
-            ? const _LinuxSystemProxy()
-            : const _NativeSystemProxy(),
+        Platform.isLinux ? _LinuxSystemProxy() : const _NativeSystemProxy(),
       )
     : null;
 

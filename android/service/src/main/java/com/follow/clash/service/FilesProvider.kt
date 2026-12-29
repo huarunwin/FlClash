@@ -23,7 +23,7 @@ class FilesProvider : DocumentsProvider() {
                 .add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_service)
                 .add(
                     DocumentsContract.Root.COLUMN_TITLE,
-                    context?.getString(CommonR.string.app_name).orEmpty(),
+                    if (GlobalState.embedded) "华润赢 · 代理" else context?.getString(CommonR.string.app_name).orEmpty(),
                 )
                 .add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_DOCUMENT_ID)
         }

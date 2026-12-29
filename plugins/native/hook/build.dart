@@ -22,7 +22,10 @@ void main(List<String> args) async {
     }
     await FlutterRustBridgeNativeAssetsBuilder(
       cratePath: _cratePath,
-      extraCargoEnvironmentVariables: {..._trimmedPathEnvironment(input)},
+      extraCargoEnvironmentVariables: {
+        ..._trimmedPathEnvironment(input),
+        if (input.userDefines['embedded'] == true) 'HUARUNWIN_EMBEDDED': '1',
+      },
     ).run(input: input, output: output);
   });
 }

@@ -6,6 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Keep this in sync with Android GlobalState, including background starts.
 const embeddedNamespace = 'flclash_module';
+const hostAppName = '华润赢';
+const hostIdentifier = 'HuarunWin';
+const hostTrayRoot = 'assets/brand/tray';
+const hostBackupRoot = '/HuarunWin/Proxy';
 
 typedef EmbeddedPalette = ({
   Brightness brightness,

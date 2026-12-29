@@ -244,9 +244,15 @@ class AppPath {
 final appPath = AppPath();
 
 String getBackupFileName() {
+  if (isEmbedded) {
+    return '$hostIdentifier-Proxy-Backup-${DateTime.now().millisecondsSinceEpoch}.zip';
+  }
   return '${appName}_backup_${DateTime.now().show}.zip';
 }
 
 String get logFileName {
+  if (isEmbedded) {
+    return '$hostIdentifier-Proxy-Log-${DateTime.now().millisecondsSinceEpoch}.log';
+  }
   return '${appName}_${DateTime.now().show}.log';
 }

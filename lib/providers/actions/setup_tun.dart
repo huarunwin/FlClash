@@ -159,7 +159,7 @@ mixin _SetupTunAuthorization on _$SetupAction {
       case AuthorizeCode.error || AuthorizeCode.insecureInstallDir:
         disableTunThisRun(
           code == AuthorizeCode.insecureInstallDir
-              ? currentAppLocalizations.helperInsecureDirTip
+              ? currentAppLocalizations.activeHelperInsecureDirTip
               : currentAppLocalizations.tunAuthorizationFailed,
         );
         return null;

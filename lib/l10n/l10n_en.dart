@@ -5433,4 +5433,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Not generated';
+
+  @override
+  String get proxyModuleLabel => 'Proxy module';
+
+  @override
+  String get importLegacyBackup => 'Import previous WebDAV backup';
+
+  @override
+  String hostCoreBlocked(Object hostName) {
+    return 'Windows blocked FlClashCore.exe for $hostName. Check the source of the installation and contact your administrator.';
+  }
+
+  @override
+  String hostSendFromPhonePermissionDenied(Object hostName) {
+    return 'Receiving a link from your phone needs the Nearby devices permission, which lets $hostName reach the local network. Turn it on in the app\'s settings.';
+  }
+
+  @override
+  String hostSendFromPhonePageTitle(Object hostName) {
+    return 'Send a link to $hostName';
+  }
+
+  @override
+  String hostShareQrcodeTip(Object hostName) {
+    return 'Scan with $hostName on another device to import this profile.';
+  }
+
+  @override
+  String hostHelperCorruptTip(Object hostName) {
+    return 'Helper service unavailable; TUN mode cannot be enabled. Reinstall $hostName to restore it.';
+  }
+
+  @override
+  String hostHelperInsecureDirTip(Object helperName) {
+    return 'The folder the Helper is copied to ($helperName under Program Files) can be modified by other accounts, so the Helper service cannot be registered. Check that folder\'s permissions and try again.';
+  }
+
+  @override
+  String hostInitFailedTip(Object hostName) {
+    return '$hostName ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.';
+  }
+
+  @override
+  String hostMitmEnableTip(Object hostName) {
+    return '$hostName will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.';
+  }
+
+  @override
+  String hostRegenerateCertificateTip(Object hostName) {
+    return 'The new certificate replaces the current one, which $hostName takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.';
+  }
+
+  @override
+  String hostMitmInstallSystemCaTip(Object certificateModule) {
+    return 'Root was found, so the certificate goes into the system\'s trusted certificates as a $certificateModule module for Magisk, KernelSU or APatch. Every app on this device will then trust it, and anyone holding its private key could decrypt this device\'s HTTPS traffic. To undo it, regenerate the certificate or remove the module in the root manager and restart. If root is denied, it is installed as a user certificate instead.';
+  }
+
+  @override
+  String hostMitmOldSystemCertificateLeftTip(
+    Object name,
+    Object hostName,
+    Object certificateModule,
+  ) {
+    return 'The old certificate, $name, is still among the system\'s trusted CAs. Allow $hostName root access in your root manager and regenerate, or remove the $certificateModule module there and restart.';
+  }
+
+  @override
+  String hostMitmRemoveSystemCertificateTip(
+    Object certificateModule,
+    Object hostName,
+  ) {
+    return 'The $certificateModule root module added the certificate to the system. Allow $hostName root access in your root manager and try again, or remove the module there and restart.';
+  }
+
+  @override
+  String hostMitmDecryptHostTip(Object host, Object hostName) {
+    return 'Add $host to the hostname list? $hostName can then read what is sent to it, cookies and passwords included.';
+  }
+
+  @override
+  String hostMitmClientSourceRisk(Object addresses, Object hostName) {
+    return 'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach $hostName from the TUN\'s address, so they may be left out.';
+  }
+
+  @override
+  String hostMitmSkipDeviceRule(Object hostName) {
+    return 'This rule needs device or network details $hostName cannot read';
+  }
+
+  @override
+  String hostMitmSkipManagedCa(Object hostName) {
+    return '$hostName manages the CA certificate; a module cannot change it';
+  }
+
+  @override
+  String hostMitmSkipAppOnly(Object hostName) {
+    return 'A feature of the app this was written for that $hostName does not have';
+  }
+
+  @override
+  String hostMitmSkipReflect(Object hostName) {
+    return '$hostName cannot send packets back to their sender';
+  }
+
+  @override
+  String hostTailnetStartHint(Object hostName) {
+    return 'Tailscale will connect automatically when the $hostName service starts.';
+  }
+
+  @override
+  String hostTailnetSuspendedDesc(Object hostName) {
+    return 'Tailscale will connect automatically when $hostName is no longer suspended.';
+  }
+
+  @override
+  String hostMitmNoCertificateTip(Object hostName) {
+    return 'Decrypting HTTPS needs a root certificate that $hostName generates on this device.';
+  }
 }

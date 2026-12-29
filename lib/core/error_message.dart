@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/embedding.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 
@@ -14,6 +15,9 @@ String? coreLaunchBlockedMessage(
 ) {
   if (!isPolicyBlockedLaunch(error)) {
     return null;
+  }
+  if (isEmbedded) {
+    return '${appLocalizations.hostCoreBlocked(hostAppName)} (${launchOsError(error)})';
   }
   return switch (smartAppControlStateReader()) {
     SmartAppControlState.on || SmartAppControlState.evaluation =>

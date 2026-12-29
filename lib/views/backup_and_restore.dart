@@ -106,13 +106,17 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     });
   }
 
-  Future<void> _restoreOnWebDAV() async {
+  Future<void> _restoreOnWebDAV({bool legacy = false}) async {
     final client = _davConnection.client;
     if (client == null) return;
     final option = await _pickRestoreOption();
     if (option == null || !mounted) return;
     await _restore(option, (downloadPath) async {
-      await client.download(downloadPath);
+      if (legacy) {
+        await client.importLegacy(downloadPath);
+      } else {
+        await client.download(downloadPath);
+      }
       return downloadPath;
     });
   }
@@ -199,7 +203,11 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
                 ),
                 ListItem.input(
                   title: Text(appLocalizations.file),
-                  subtitle: Text(dav.fileName),
+                  subtitle: Text(
+                    isEmbedded
+                        ? '$hostBackupRoot/${dav.fileName}'
+                        : dav.fileName,
+                  ),
                   dialogTitle: appLocalizations.file,
                   value: dav.fileName,
                   resetValue: defaultDavFileName,
@@ -219,7 +227,16 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
                     _restoreOnWebDAV();
                   },
                   title: Text(appLocalizations.restore),
+                  subtitle: isEmbedded
+                      ? Text('$hostBackupRoot/${dav.fileName}')
+                      : null,
                 ),
+                if (isEmbedded)
+                  ListItem(
+                    onTap: () => _restoreOnWebDAV(legacy: true),
+                    title: Text(appLocalizations.importLegacyBackup),
+                    subtitle: Text('/$appName/${dav.fileName}'),
+                  ),
               ],
             ],
           ),

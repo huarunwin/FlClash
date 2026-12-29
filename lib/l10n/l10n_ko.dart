@@ -5275,4 +5275,122 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '생성되지 않음';
+
+  @override
+  String get proxyModuleLabel => '프록시 모듈';
+
+  @override
+  String get importLegacyBackup => '이전 WebDAV 백업 가져오기';
+
+  @override
+  String hostCoreBlocked(Object hostName) {
+    return 'Windows에서 $hostName의 FlClashCore.exe를 차단했습니다. 설치 출처를 확인하고 관리자에게 문의하세요.';
+  }
+
+  @override
+  String hostSendFromPhonePermissionDenied(Object hostName) {
+    return '휴대폰에서 링크를 받으려면 $hostName가 로컬 네트워크에 접근할 수 있도록 \'근처 기기\' 권한이 필요합니다. 앱 설정에서 켜 주세요.';
+  }
+
+  @override
+  String hostSendFromPhonePageTitle(Object hostName) {
+    return '$hostName로 링크 보내기';
+  }
+
+  @override
+  String hostShareQrcodeTip(Object hostName) {
+    return '다른 기기의 $hostName로 스캔하면 이 프로필을 가져올 수 있습니다.';
+  }
+
+  @override
+  String hostHelperCorruptTip(Object hostName) {
+    return '헬퍼 서비스를 사용할 수 없어 TUN 모드를 켤 수 없습니다. $hostName를 다시 설치하여 복구하세요.';
+  }
+
+  @override
+  String hostHelperInsecureDirTip(Object helperName) {
+    return 'Helper가 복사되는 폴더(Program Files의 $helperName)를 다른 계정에서 수정할 수 있어 헬퍼 서비스를 등록할 수 없습니다. 해당 폴더의 권한을 확인한 뒤 다시 시도하세요.';
+  }
+
+  @override
+  String hostInitFailedTip(Object hostName) {
+    return '$hostName를 시작하는 중 오류가 발생하여 계속할 수 없습니다. 세부 정보를 복사하여 문제를 보고하세요. 문제가 계속되면 데이터를 지우면 대개 앱이 다시 시작됩니다.';
+  }
+
+  @override
+  String hostMitmEnableTip(Object hostName) {
+    return '켜면 $hostName가 복호화되는 호스트로 보내는 모든 내용을 읽을 수 있습니다(쿠키와 비밀번호 포함). 재작성이 필요한 호스트에만 켜세요.';
+  }
+
+  @override
+  String hostRegenerateCertificateTip(Object hostName) {
+    return '새 인증서가 현재 인증서를 대체하며, $hostName는 가능한 경우 현재 인증서를 이 기기의 신뢰할 수 있는 루트에서 제거합니다. 현재 인증서를 신뢰하는 다른 모든 기기에는 새 인증서를 설치해야 합니다.';
+  }
+
+  @override
+  String hostMitmInstallSystemCaTip(Object certificateModule) {
+    return 'root가 감지되어 인증서가 Magisk, KernelSU 또는 APatch 모듈 \"$certificateModule\"로 시스템 신뢰 인증서에 추가됩니다. 이후 이 기기의 모든 앱이 이를 신뢰하며, 개인 키를 가진 사람은 이 기기의 HTTPS 트래픽을 복호화할 수 있습니다. 되돌리려면 인증서를 다시 생성하거나 root 관리자에서 모듈을 제거한 뒤 다시 시작하세요. root가 거부되면 사용자 인증서로 설치합니다.';
+  }
+
+  @override
+  String hostMitmOldSystemCertificateLeftTip(
+    Object name,
+    Object hostName,
+    Object certificateModule,
+  ) {
+    return '이전 인증서 $name이(가) 시스템의 신뢰할 수 있는 인증서에 남아 있습니다. 루트 관리자에서 $hostName의 루트 권한을 허용한 뒤 다시 생성하거나, 그곳에서 \'$certificateModule\' 모듈을 제거하고 다시 시작하세요.';
+  }
+
+  @override
+  String hostMitmRemoveSystemCertificateTip(
+    Object certificateModule,
+    Object hostName,
+  ) {
+    return '인증서는 루트 모듈 \'$certificateModule\'가 시스템에 추가했습니다. 루트 관리자에서 $hostName의 루트 권한을 허용한 뒤 다시 시도하거나, 그곳에서 모듈을 제거하고 다시 시작하세요.';
+  }
+
+  @override
+  String hostMitmDecryptHostTip(Object host, Object hostName) {
+    return '$host을(를) 호스트 이름 목록에 추가할까요? $hostName가 쿠키와 비밀번호를 포함해 이 호스트로 보내는 내용을 읽을 수 있습니다.';
+  }
+
+  @override
+  String hostMitmClientSourceRisk(Object addresses, Object hostName) {
+    return '다음 클라이언트의 트래픽만 복호화합니다: $addresses. TUN이 켜져 있으면 이 기기의 앱은 TUN 주소에서 연결하므로 제외될 수 있습니다.';
+  }
+
+  @override
+  String hostMitmSkipDeviceRule(Object hostName) {
+    return '이 규칙에는 $hostName가 읽을 수 없는 기기 또는 네트워크 정보가 필요합니다';
+  }
+
+  @override
+  String hostMitmSkipManagedCa(Object hostName) {
+    return 'CA 인증서는 $hostName가 관리하며 모듈이 변경할 수 없습니다';
+  }
+
+  @override
+  String hostMitmSkipAppOnly(Object hostName) {
+    return '원래 앱에만 있는 기능으로, $hostName에는 대응하는 항목이 없습니다';
+  }
+
+  @override
+  String hostMitmSkipReflect(Object hostName) {
+    return '$hostName는 패킷을 보낸 쪽으로 되돌려 보낼 수 없습니다';
+  }
+
+  @override
+  String hostTailnetStartHint(Object hostName) {
+    return '$hostName 서비스가 시작되면 Tailscale이 자동으로 연결됩니다.';
+  }
+
+  @override
+  String hostTailnetSuspendedDesc(Object hostName) {
+    return '$hostName의 일시 중지가 끝나면 Tailscale이 자동으로 연결됩니다.';
+  }
+
+  @override
+  String hostMitmNoCertificateTip(Object hostName) {
+    return 'HTTPS를 복호화하려면 $hostName가 이 기기에서 생성하는 루트 인증서가 필요합니다.';
+  }
 }

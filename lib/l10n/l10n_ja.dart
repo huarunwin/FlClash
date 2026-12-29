@@ -5188,4 +5188,122 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get proxyModuleLabel => 'プロキシモジュール';
+
+  @override
+  String get importLegacyBackup => '以前の WebDAV バックアップを読み込む';
+
+  @override
+  String hostCoreBlocked(Object hostName) {
+    return 'Windows が $hostName の FlClashCore.exe をブロックしました。入手元を確認して管理者にお問い合わせください。';
+  }
+
+  @override
+  String hostSendFromPhonePermissionDenied(Object hostName) {
+    return 'スマートフォンからリンクを受け取るには、$hostName がローカルネットワークにアクセスするための「付近のデバイス」権限が必要です。アプリの設定でオンにしてください。';
+  }
+
+  @override
+  String hostSendFromPhonePageTitle(Object hostName) {
+    return '$hostName にリンクを送信';
+  }
+
+  @override
+  String hostShareQrcodeTip(Object hostName) {
+    return '別のデバイスの $hostName でスキャンすると、このプロファイルをインポートできます。';
+  }
+
+  @override
+  String hostHelperCorruptTip(Object hostName) {
+    return 'Helper サービスが利用できないため、TUN モードを有効にできません。$hostName を再インストールしてください。';
+  }
+
+  @override
+  String hostHelperInsecureDirTip(Object helperName) {
+    return 'Helper のコピー先ディレクトリ（Program Files 内の $helperName）が他のアカウントから変更可能なため、Helper サービスを登録できません。このディレクトリの権限を確認してからやり直してください。';
+  }
+
+  @override
+  String hostInitFailedTip(Object hostName) {
+    return '$hostName の起動中にエラーが発生したため、続行できません。詳細をコピーして問題を報告できます。繰り返し発生する場合は、データを消去すると起動できるようになることがあります。';
+  }
+
+  @override
+  String hostMitmEnableTip(Object hostName) {
+    return 'オンにすると、$hostName は復号するホストに送られるすべての内容（Cookie やパスワードを含む）を読み取れます。書き換えが必要なホストに限ってオンにしてください。';
+  }
+
+  @override
+  String hostRegenerateCertificateTip(Object hostName) {
+    return '新しい証明書が現在の証明書を置き換えます。$hostName は可能な場合、現在の証明書をこのデバイスの信頼されたルートから削除します。現在の証明書を信頼している他のデバイスには、新しい証明書をインストールする必要があります。';
+  }
+
+  @override
+  String hostMitmInstallSystemCaTip(Object certificateModule) {
+    return 'root が見つかったため、証明書は Magisk、KernelSU または APatch のモジュール「$certificateModule」としてシステムの信頼できる証明書に追加されます。以後この端末のすべてのアプリが信頼し、秘密鍵を持つ人はこの端末の HTTPS 通信を復号できます。元に戻すには証明書を再生成するか、root マネージャーでモジュールを削除して再起動してください。root が拒否された場合はユーザー証明書としてインストールします。';
+  }
+
+  @override
+  String hostMitmOldSystemCertificateLeftTip(
+    Object name,
+    Object hostName,
+    Object certificateModule,
+  ) {
+    return '古い証明書 $name はシステムの信頼された証明書に残っています。root マネージャーで $hostName に root を許可してから再生成するか、そこで「$certificateModule」モジュールを削除して再起動してください。';
+  }
+
+  @override
+  String hostMitmRemoveSystemCertificateTip(
+    Object certificateModule,
+    Object hostName,
+  ) {
+    return 'この証明書は root モジュール「$certificateModule」によってシステムに追加されています。root マネージャーで $hostName に root を許可してからもう一度試すか、そこでモジュールを削除して再起動してください。';
+  }
+
+  @override
+  String hostMitmDecryptHostTip(Object host, Object hostName) {
+    return '$host をホスト名リストに追加しますか？$hostName は Cookie やパスワードを含め、このホストに送られる内容を読み取れるようになります。';
+  }
+
+  @override
+  String hostMitmClientSourceRisk(Object addresses, Object hostName) {
+    return '次のクライアントの通信だけを復号します：$addresses。TUN がオンのとき、この端末のアプリは TUN のアドレスから接続するため、対象外になることがあります。';
+  }
+
+  @override
+  String hostMitmSkipDeviceRule(Object hostName) {
+    return 'このルールには $hostName が読み取れないデバイスやネットワークの情報が必要です';
+  }
+
+  @override
+  String hostMitmSkipManagedCa(Object hostName) {
+    return 'CA 証明書は $hostName が管理しており、モジュールからは変更できません';
+  }
+
+  @override
+  String hostMitmSkipAppOnly(Object hostName) {
+    return '元のアプリ固有の機能で、$hostName には対応するものがありません';
+  }
+
+  @override
+  String hostMitmSkipReflect(Object hostName) {
+    return '$hostName はパケットを送信元へ折り返せません';
+  }
+
+  @override
+  String hostTailnetStartHint(Object hostName) {
+    return '$hostName サービスの起動後に Tailscale が自動的に接続します。';
+  }
+
+  @override
+  String hostTailnetSuspendedDesc(Object hostName) {
+    return '$hostName の一時停止が終わると、Tailscale は自動的に接続します。';
+  }
+
+  @override
+  String hostMitmNoCertificateTip(Object hostName) {
+    return 'HTTPS の復号には、$hostName がこの端末で生成するルート証明書が必要です。';
+  }
 }

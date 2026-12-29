@@ -46,17 +46,39 @@ class DAVClient {
     }
   }
 
-  String get root => '/$appName';
+  String get root => isEmbedded ? hostBackupRoot : '/$appName';
+
+  String get legacyBackupFile => '/$appName/$fileName';
+
+  void _validateName() {
+    if (isEmbedded &&
+        (fileName.trim().isEmpty ||
+            fileName == '.' ||
+            fileName == '..' ||
+            fileName.contains(RegExp(r'[/\\]')))) {
+      throw const FormatException('Invalid WebDAV file name');
+    }
+  }
 
   String get backupFile => '$root/$fileName';
 
   Future<void> upload(String localPath) async {
+    _validateName();
+    if (isEmbedded) await _transport.mkcol('/$hostIdentifier');
     await _transport.mkcol(root);
     await _transport.put(backupFile, await io.File(localPath).readAsBytes());
   }
 
   Future<void> download(String localPath) async {
-    final bytes = await _transport.get(backupFile);
+    await _download(localPath, backupFile);
+  }
+
+  Future<void> importLegacy(String localPath) =>
+      _download(localPath, legacyBackupFile);
+
+  Future<void> _download(String localPath, String source) async {
+    _validateName();
+    final bytes = await _transport.get(source);
     await io.File(localPath).safeWriteAsBytes(bytes);
   }
 }

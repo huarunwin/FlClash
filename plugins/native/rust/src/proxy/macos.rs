@@ -6,10 +6,16 @@ use super::{without_wininet_local, Target, PROXY_HOST};
 const NETWORKSETUP: &str = "/usr/sbin/networksetup";
 
 pub fn start(target: &Target) -> bool {
+    if super::EMBEDDED {
+        return owned::apply(target);
+    }
     start_services(&network_services(), target, command::spawn)
 }
 
 pub fn stop() -> bool {
+    if super::EMBEDDED {
+        return owned::restore();
+    }
     stop_services(&network_services(), command::spawn)
 }
 
@@ -117,6 +123,138 @@ fn bypass_command(service: &str, bypass_domain: &[String]) -> ProxyCommand {
         args.extend(domains);
     }
     networksetup(&args)
+}
+
+mod owned {
+    use super::*;
+    use std::collections::HashMap;
+    use std::sync::{LazyLock, Mutex};
+
+    type Snapshot = Vec<String>;
+    type Sessions = HashMap<String, (Snapshot, Snapshot)>;
+    static SESSIONS: LazyLock<Mutex<Sessions>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+    const QUERIES: [&str; 5] = [
+        "-getwebproxy",
+        "-getsecurewebproxy",
+        "-getsocksfirewallproxy",
+        "-getautoproxyurl",
+        "-getproxybypassdomains",
+    ];
+
+    fn snapshot(service: &str) -> Option<Snapshot> {
+        QUERIES
+            .iter()
+            .map(|query| {
+                let result = Command::new(NETWORKSETUP)
+                    .args([*query, service])
+                    .env("LC_ALL", "C")
+                    .output()
+                    .ok()?;
+                if !result.status.success() {
+                    return None;
+                }
+                String::from_utf8(result.stdout).ok()
+            })
+            .collect()
+    }
+
+    fn field<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
+        value
+            .lines()
+            .find_map(|line| line.strip_prefix(prefix))
+            .map(str::trim)
+    }
+
+    fn revert(service: &str, original: &[String]) -> Option<Vec<ProxyCommand>> {
+        let mut commands = Vec::new();
+        for (index, kind) in ["webproxy", "securewebproxy", "socksfirewallproxy"]
+            .iter()
+            .enumerate()
+        {
+            let info = &original[index];
+            let enabled = field(info, "Enabled:")? == "Yes";
+            let server = field(info, "Server:")?;
+            let port = field(info, "Port:")?;
+            if field(info, "Authenticated Proxy Enabled:") == Some("1") {
+                return None;
+            }
+            if !server.is_empty() && port != "0" {
+                commands.push(networksetup(&[
+                    &format!("-set{kind}"),
+                    service,
+                    server,
+                    port,
+                ]));
+            } else if enabled {
+                return None;
+            }
+            commands.push(networksetup(&[
+                &format!("-set{kind}state"),
+                service,
+                if enabled { "on" } else { "off" },
+            ]));
+        }
+        let auto = &original[3];
+        let url = field(auto, "URL:")?;
+        let enabled = field(auto, "Enabled:")? == "Yes";
+        if !url.is_empty() && url != "(null)" {
+            commands.push(networksetup(&["-setautoproxyurl", service, url]));
+        } else if enabled {
+            return None;
+        }
+        commands.push(networksetup(&[
+            "-setautoproxystate",
+            service,
+            if enabled { "on" } else { "off" },
+        ]));
+        let domains = original[4]
+            .lines()
+            .filter(|line| !line.starts_with("There aren't any") && !line.is_empty())
+            .map(String::from)
+            .collect::<Vec<_>>();
+        commands.push(bypass_command(service, &domains));
+        Some(commands)
+    }
+
+    pub(super) fn apply(target: &Target) -> bool {
+        let mut sessions = SESSIONS.lock().unwrap_or_else(|e| e.into_inner());
+        each_service(&network_services(), |service| {
+            let Some(before) = snapshot(service) else {
+                return false;
+            };
+            let base = sessions
+                .get(service)
+                .filter(|(_, previous)| previous == &before)
+                .map(|(base, _)| base.clone())
+                .unwrap_or(before);
+            if revert(service, &base).is_none() {
+                return false;
+            }
+            let result = command::run_all(start_commands(service, target), command::spawn);
+            let Some(after) = snapshot(service) else {
+                return false;
+            };
+            sessions.insert(service.to_owned(), (base, after));
+            result
+        })
+    }
+
+    pub(super) fn restore() -> bool {
+        let mut sessions = SESSIONS.lock().unwrap_or_else(|e| e.into_inner());
+        sessions.retain(|service, (before, applied)| {
+            let Some(current) = snapshot(service) else {
+                return true;
+            };
+            if current != *applied {
+                return false;
+            }
+            let Some(commands) = revert(service, before) else {
+                return true;
+            };
+            !command::run_each(commands, command::spawn)
+        });
+        sessions.is_empty()
+    }
 }
 
 #[cfg(test)]

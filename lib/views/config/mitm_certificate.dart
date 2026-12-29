@@ -79,7 +79,7 @@ class MitmCertificateItem extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final confirmed = await dialogs.showMessage(
       title: appLocalizations.generateCertificate,
-      message: TextSpan(text: appLocalizations.mitmNoCertificateTip),
+      message: TextSpan(text: appLocalizations.activeMitmNoCertificateTip),
       confirmText: appLocalizations.generate,
     );
     return confirmed == true;
@@ -226,7 +226,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
         await dialogs.showAlert(
           title: appLocalizations.mitmCannotRemove,
           message: TextSpan(
-            text: appLocalizations.mitmRemoveSystemCertificateTip,
+            text: appLocalizations.activeMitmRemoveSystemCertificateTip,
           ),
         );
       case MitmRemoveOutcome.failed:
@@ -250,7 +250,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
       title: appLocalizations.installCertificate,
       message: TextSpan(
         text: root
-            ? appLocalizations.mitmInstallSystemCaTip
+            ? appLocalizations.activeMitmInstallSystemCaTip
             : appLocalizations.mitmInstallUserCaTip,
       ),
       confirmText: appLocalizations.installCertificate,
@@ -348,7 +348,7 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
         ref.read(mitmTrustStateProvider).value?.systemStore == true;
     final res = await dialogs.showMessage(
       title: appLocalizations.regenerateCertificate,
-      message: TextSpan(text: appLocalizations.regenerateCertificateTip),
+      message: TextSpan(text: appLocalizations.activeRegenerateCertificateTip),
       destructive: true,
     );
     if (res != true || !context.mounted) {
@@ -368,7 +368,9 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
           !await ref.read(rootAccessProvider.future)) {
         await dialogs.showAlert(
           message: TextSpan(
-            text: appLocalizations.mitmOldSystemCertificateLeftTip(old.subject),
+            text: appLocalizations.activeMitmOldSystemCertificateLeftTip(
+              old.subject,
+            ),
           ),
         );
         return;

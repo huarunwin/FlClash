@@ -109,8 +109,10 @@ Map<String, Object> _harText(MitmBody body) {
 /// [exchange] with its bodies as an HTTP Archive 1.2 log, which browser
 /// developer tools import.
 String mitmHar(
-  (MitmExchange exchange, MitmBody? request, MitmBody? response, String) input,
-) {
+  (MitmExchange exchange, MitmBody? request, MitmBody? response, String)
+  input, {
+  String creator = appName,
+}) {
   final (exchange, request, response, version) = input;
   final requestType = mitmHeaderValue(exchange.requestHeader, 'Content-Type');
   final responseType = mitmHeaderValue(exchange.responseHeader, 'Content-Type');
@@ -173,7 +175,7 @@ String mitmHar(
   return const JsonEncoder.withIndent('  ').convert({
     'log': {
       'version': '1.2',
-      'creator': {'name': appName, 'version': version},
+      'creator': {'name': creator, 'version': version},
       'entries': [entry],
     },
   });

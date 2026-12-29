@@ -144,7 +144,13 @@ fn set_options(connection: PWSTR, options: &mut [INTERNET_PER_CONN_OPTIONW]) -> 
 }
 
 fn apply_to_connections(options: &mut [INTERNET_PER_CONN_OPTIONW]) -> bool {
-    let applied = for_each_connection(|connection| set_options(connection, options));
+    let applied = for_each_connection(|connection| {
+        if super::EMBEDDED {
+            apply_owned(connection, options)
+        } else {
+            set_options(connection, options)
+        }
+    });
     let notified = notify_settings_changed();
     applied && notified
 }
@@ -189,11 +195,20 @@ fn for_each_connection(mut visit: impl FnMut(PWSTR) -> bool) -> bool {
     success
 }
 
-fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, bool>) -> bool {
+#[derive(Clone, PartialEq)]
+struct Settings {
+    flags: u32,
+    server: String,
+    pac_url: String,
+    bypass: String,
+}
+
+fn read_settings(connection: PWSTR) -> Option<Settings> {
     let mut options = [
         flags_option(0),
         string_option(INTERNET_PER_CONN_PROXY_SERVER, null_mut()),
         string_option(INTERNET_PER_CONN_AUTOCONFIG_URL, null_mut()),
+        string_option(INTERNET_PER_CONN_PROXY_BYPASS, null_mut()),
     ];
     let mut list = option_list(connection, &mut options);
     let mut size = size_of::<INTERNET_PER_CONN_OPTION_LISTW>() as u32;
@@ -206,18 +221,118 @@ fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, boo
         ) != 0
     };
     if !queried {
-        return false;
+        return None;
     }
     let flags = unsafe { options[0].Value.dwValue };
     let server = unsafe { take_global_string(options[1].Value.pszValue) };
     let pac_url = unsafe { take_global_string(options[2].Value.pszValue) };
+    let bypass = unsafe { take_global_string(options[3].Value.pszValue) };
+    Some(Settings {
+        flags,
+        server,
+        pac_url,
+        bypass,
+    })
+}
+
+impl Settings {
+    fn restore(&self, connection: PWSTR) -> bool {
+        let mut server = wide(&self.server);
+        let mut bypass = wide(&self.bypass);
+        let mut pac = wide(&self.pac_url);
+        set_options(
+            connection,
+            &mut [
+                flags_option(self.flags),
+                string_option(INTERNET_PER_CONN_PROXY_SERVER, server.as_mut_ptr()),
+                string_option(INTERNET_PER_CONN_PROXY_BYPASS, bypass.as_mut_ptr()),
+                string_option(INTERNET_PER_CONN_AUTOCONFIG_URL, pac.as_mut_ptr()),
+            ],
+        )
+    }
+}
+
+type OwnedSettings = HashMap<Vec<u16>, (Settings, Settings)>;
+static OWNED: std::sync::LazyLock<Mutex<OwnedSettings>> =
+    std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn connection_key(connection: PWSTR) -> Vec<u16> {
+    if connection.is_null() {
+        return Vec::new();
+    }
+    // RasEnumEntriesW supplies a NUL-terminated entry name valid for this visit.
+    unsafe {
+        let mut len = 0;
+        while *connection.add(len) != 0 {
+            len += 1;
+        }
+        std::slice::from_raw_parts(connection, len).to_vec()
+    }
+}
+
+fn apply_owned(connection: PWSTR, options: &mut [INTERNET_PER_CONN_OPTIONW]) -> bool {
+    let mut entries = OWNED.lock().unwrap_or_else(|e| e.into_inner());
+    let key = connection_key(connection);
+    if options.len() == 1 {
+        let Some((before, applied)) = entries.get(&key) else {
+            return true;
+        };
+        let Some(current) = read_settings(connection) else {
+            return false;
+        };
+        if &current == applied && !before.restore(connection) {
+            return false;
+        }
+        entries.remove(&key);
+        return true;
+    }
+    let Some(current) = read_settings(connection) else {
+        return false;
+    };
+    let original = entries
+        .get(&key)
+        .filter(|(_, applied)| applied == &current)
+        .map(|(before, _)| before.clone())
+        .unwrap_or_else(|| current.clone());
+    let mut applied = current;
+    applied.flags = unsafe { options[0].Value.dwValue };
+    for option in &options[1..] {
+        let value = connection_key(unsafe { option.Value.pszValue });
+        let value = String::from_utf16_lossy(&value);
+        match option.dwOption {
+            INTERNET_PER_CONN_PROXY_SERVER => applied.server = value,
+            INTERNET_PER_CONN_PROXY_BYPASS => applied.bypass = value,
+            INTERNET_PER_CONN_AUTOCONFIG_URL => applied.pac_url = value,
+            _ => return false,
+        }
+    }
+    if !set_options(connection, options) {
+        return false;
+    }
+    entries.insert(key, (original, applied));
+    true
+}
+
+fn clear_stale_for_connection(connection: PWSTR, released: &mut HashMap<u16, bool>) -> bool {
+    let Some(Settings {
+        flags,
+        server,
+        pac_url,
+        ..
+    }) = read_settings(connection)
+    else {
+        return false;
+    };
     let mut is_released = |port: u16| {
         *released
             .entry(port)
             .or_insert_with(|| is_port_released(port))
     };
     let mut cleared = flags;
-    if flags & PROXY_TYPE_PROXY != 0 && local_proxy_port(&server).is_some_and(&mut is_released) {
+    if !super::EMBEDDED
+        && flags & PROXY_TYPE_PROXY != 0
+        && local_proxy_port(&server).is_some_and(&mut is_released)
+    {
         cleared &= !PROXY_TYPE_PROXY;
     }
     if flags & PROXY_TYPE_AUTO_PROXY_URL != 0

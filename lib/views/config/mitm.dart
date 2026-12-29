@@ -119,7 +119,7 @@ class MitmEnableItem extends ConsumerWidget {
       final ca = ref.read(mitmCaProvider.notifier);
       final res = await dialogs.showMessage(
         title: appLocalizations.httpsDecryption,
-        message: TextSpan(text: appLocalizations.mitmEnableTip),
+        message: TextSpan(text: appLocalizations.activeMitmEnableTip),
       );
       if (res != true) {
         return;

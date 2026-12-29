@@ -230,15 +230,20 @@ Future<void> _exportHar(WidgetRef ref, MitmExchange exchange) async {
       _body(ref, exchange, false),
       _body(ref, exchange, true),
     ).wait;
-    final har = await compute(mitmHar, (
+    final creator = displayAppName;
+    final har = await compute((input) => mitmHar(input, creator: creator), (
       exchange,
       request,
       response,
-      globalState.packageInfo.flClashVersion,
+      isEmbedded
+          ? globalState.packageInfo.version
+          : globalState.packageInfo.flClashVersion,
     ));
     final host = Uri.tryParse(exchange.url)?.host ?? '';
     final saved = await picker.saveFile(
-      '${host.isEmpty ? appName : host}-${exchange.id}.har',
+      isEmbedded
+          ? '$hostIdentifier-${DateTime.now().millisecondsSinceEpoch}.har'
+          : '${host.isEmpty ? appName : host}-${exchange.id}.har',
       utf8.encode(har),
     );
     if (saved != null) {

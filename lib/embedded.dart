@@ -190,7 +190,7 @@ class EmbeddedFlClash {
       version,
       onContainer: (value) => _container = value,
     );
-    host.name = globalState.packageInfo.appName;
+    host.name = hostAppName;
     host.clearDataTip = clearDataTip;
     final http = FlClashHttpOverrides(container);
     final context = await FlClashHttpOverrides.embeddedContext(caBundleAsset);

@@ -27,7 +27,12 @@ fn without_wininet_local(bypass_domain: &[String]) -> Vec<&str> {
         .filter(|domain| domain.trim() != "<local>")
         .collect()
 }
-const PAC_PATH: &str = "/flclash.pac";
+const EMBEDDED: bool = option_env!("HUARUNWIN_EMBEDDED").is_some();
+const PAC_PATH: &str = if EMBEDDED {
+    "/huarunwin.pac"
+} else {
+    "/flclash.pac"
+};
 const PAC_PORT_PLACEHOLDER: &str = "%mixed-port%";
 
 /// What the system proxy points at: the mixed port itself, or a PAC script
