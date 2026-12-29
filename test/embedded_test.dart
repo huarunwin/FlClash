@@ -249,7 +249,10 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      // The dashboard can keep animating while waiting for the core. Check
+      // the navigation controls after layout, independent of those tickers.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
     }
 
     await showDashboard(proxyFirst: false);

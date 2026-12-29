@@ -8,6 +8,7 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:path/path.dart' as p;
 
 const _pem = '''-----BEGIN CERTIFICATE-----
 MIIBxjCCAW2gAwIBAgIUE7mKNCkR6iuATGzZPqCqjJNFbKswCgYIKoZIzj0EAwIw
@@ -91,7 +92,9 @@ void main() {
   late List<String> written;
 
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('mitm_trust_test');
+    // A drive letter would be split by the simulated Linux PATH below.
+    final temp = Platform.isWindows ? Directory('.') : Directory.systemTemp;
+    root = await temp.createTemp('mitm_trust_test');
     processes = _Processes();
     written = [];
   });
@@ -399,12 +402,15 @@ void main() {
       );
     }
 
-    String database(String path) => '${root.path}/home$path';
+    String database(String path) =>
+        p.joinAll(['${root.path}/home', ...p.posix.split(path.substring(1))]);
+
+    String certutilPath() => p.join('${root.path}/bin', 'certutil');
 
     group('removing', () {
       void listDatabases({required bool stays}) {
         var deleted = false;
-        processes.handle('${root.path}/bin/certutil', (arguments) {
+        processes.handle(certutilPath(), (arguments) {
           if (arguments.contains('-D')) {
             deleted = true;
             return ProcessResult(0, 0, '', '');
@@ -458,7 +464,7 @@ void main() {
     });
 
     void listTrust(String flags) {
-      processes.handle('${root.path}/bin/certutil', (arguments) {
+      processes.handle(certutilPath(), (arguments) {
         if (arguments.contains('-a')) {
           return ProcessResult(0, 0, _pem, '');
         }
@@ -489,7 +495,7 @@ void main() {
       expect(check.missingStores, isEmpty);
       expect(check.untrustedStores, isEmpty);
       final db = 'sql:${database('/.pki/nssdb')}';
-      expect(processes.argumentsOf('${root.path}/bin/certutil'), [
+      expect(processes.argumentsOf(certutilPath()), [
         ['-d', db, '-L', '-n', LinuxMitmTrustStore.nickname, '-a'],
         ['-d', db, '-L'],
       ]);
@@ -515,7 +521,7 @@ void main() {
       final profiles = database('/.mozilla/firefox');
       directories[profiles] = ['$profiles/abc.default-release'];
       await touch('/home/.mozilla/firefox/abc.default-release/cert9.db');
-      processes.stub('${root.path}/bin/certutil', exitCode: 255);
+      processes.stub(certutilPath(), exitCode: 255);
 
       final check = await store().check(_ca, issueLeaf);
 
@@ -558,7 +564,7 @@ void main() {
         ],
       ]);
       final db = 'sql:${database('/.pki/nssdb')}';
-      expect(processes.argumentsOf('${root.path}/bin/certutil'), [
+      expect(processes.argumentsOf(certutilPath()), [
         ['-d', db, '-D', '-n', LinuxMitmTrustStore.nickname],
         [
           '-d',

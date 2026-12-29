@@ -17,7 +17,7 @@ class EmbeddedPreferencesException implements Exception {
   const EmbeddedPreferencesException();
 
   @override
-  String toString() => 'Cannot read FlClash preferences';
+  String toString() => 'Cannot read proxy module preferences';
 }
 
 class Preferences {

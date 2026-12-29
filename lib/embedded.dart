@@ -32,7 +32,7 @@ String embeddedVersion(String pubspec) {
   final manifest = loadYaml(pubspec);
   final version = manifest['version'];
   if (manifest['name'] != 'fl_clash' || version is! String || version.isEmpty) {
-    throw const FormatException('Invalid FlClash version');
+    throw const FormatException('Invalid proxy module version');
   }
   return version.split('+').first;
 }

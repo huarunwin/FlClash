@@ -27,9 +27,12 @@ String _progressText(UpdateDownloading download) {
   return '$received / ${download.total.traffic.show}';
 }
 
-String _readyTip(AppLocalizations appLocalizations) => system.isDesktop
-    ? '${appLocalizations.updateReadyTip}\n${appLocalizations.updateRestartTip}'
-    : appLocalizations.updateReadyTip;
+String _readyTip(AppLocalizations appLocalizations) {
+  if (!system.isDesktop) return appLocalizations.updateReadyTip;
+  final restart = appLocalizations.updateRestartTip;
+  final tip = isEmbedded ? restart.replaceAll(appName, displayAppName) : restart;
+  return '${appLocalizations.updateReadyTip}\n$tip';
+}
 
 /// The core's own phase. Starting and stopped lead the deck; a running core
 /// is only there to reach its restart, so it comes last.

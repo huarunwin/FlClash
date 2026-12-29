@@ -23,7 +23,7 @@ class FilesProvider : DocumentsProvider() {
                 .add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_service)
                 .add(
                     DocumentsContract.Root.COLUMN_TITLE,
-                    if (GlobalState.embedded) "华润赢 · 代理" else context?.getString(CommonR.string.app_name).orEmpty(),
+                    if (GlobalState.embedded) HOST_ROOT_TITLE else context?.getString(CommonR.string.app_name).orEmpty(),
                 )
                 .add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_DOCUMENT_ID)
         }
@@ -47,7 +47,10 @@ class FilesProvider : DocumentsProvider() {
 
     override fun queryDocument(documentId: String, projection: Array<String>?): Cursor {
         val result = MatrixCursor(projection ?: DEFAULT_DOCUMENT_COLUMNS)
-        includeFile(result, resolveFile(documentId))
+        val root = filesRoot()
+        val file = resolveFile(documentId, root)
+        val title = if (GlobalState.embedded && file == root) HOST_ROOT_TITLE else file.name
+        includeFile(result, file, title)
         return result
     }
 
@@ -75,10 +78,10 @@ class FilesProvider : DocumentsProvider() {
         }
     }
 
-    private fun includeFile(result: MatrixCursor, file: File) {
+    private fun includeFile(result: MatrixCursor, file: File, title: String = file.name) {
         result.newRow().apply {
             add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, file.absolutePath)
-            add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, file.name)
+            add(DocumentsContract.Document.COLUMN_DISPLAY_NAME, title)
             add(DocumentsContract.Document.COLUMN_SIZE, file.length())
             val flags = if (file.isFile) {
                 DocumentsContract.Document.FLAG_SUPPORTS_WRITE
@@ -112,6 +115,7 @@ class FilesProvider : DocumentsProvider() {
     }
 
     private companion object {
+        const val HOST_ROOT_TITLE = "华润赢 · 代理"
         const val DEFAULT_ROOT_ID = "0"
         const val ROOT_DOCUMENT_ID = "/"
 
